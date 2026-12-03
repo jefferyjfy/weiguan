@@ -1,0 +1,6 @@
+{
+  "name": "guanwei-agent",
+  "private": true,
+  "scripts": { "lint": "eslint guanwei/interfaces/diagnose.js --max-warnings 0" },
+  "devDependencies": { "eslint": "^9.39.0" }
+}

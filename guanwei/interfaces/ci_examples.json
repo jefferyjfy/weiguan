@@ -1,0 +1,122 @@
+[
+  {
+    "id": 5,
+    "repo": "demo/lint",
+    "split": "test",
+    "steps": [
+      {
+        "step_name": "Linter",
+        "log": "Checking source files\nsrc/reporting.py:7:8: F401 'datetime' imported but unused\nFound 1 error\nJob exited with code 1"
+      }
+    ],
+    "evidence": [
+      3
+    ],
+    "why": "The linter located an unused import."
+  },
+  {
+    "id": 108,
+    "repo": "demo/coverage",
+    "split": "test",
+    "steps": [
+      {
+        "step_name": "Coverage",
+        "log": "Collected 12 tests\n12 passed\nCoverage failure: total of 74% is less than minimum 80%\nJob exited with code 2"
+      }
+    ],
+    "evidence": [
+      4
+    ],
+    "why": "The coverage gate failed after all tests passed."
+  },
+  {
+    "id": 144,
+    "repo": "demo/files",
+    "split": "test",
+    "steps": [
+      {
+        "step_name": "File rendering",
+        "log": "Collected 9 tests\n8 tests passed\ntests/test_file_output.py:41: AssertionError: expected 200, got 404\nFAILED tests/test_file_output.py::test_export\nJob exited with code 1"
+      }
+    ],
+    "evidence": [
+      4
+    ],
+    "why": "The export test received a missing-file response."
+  },
+  {
+    "id": 145,
+    "repo": "demo/protocol",
+    "split": "test",
+    "steps": [
+      {
+        "step_name": "Protocol integration",
+        "log": "INFO collecting synthetic fixture 001 for protocol scenarios\nINFO collecting synthetic fixture 002 for protocol scenarios\nINFO collecting synthetic fixture 003 for protocol scenarios\nINFO collecting synthetic fixture 004 for protocol scenarios\nINFO collecting synthetic fixture 005 for protocol scenarios\nINFO collecting synthetic fixture 006 for protocol scenarios\nINFO collecting synthetic fixture 007 for protocol scenarios\nINFO collecting synthetic fixture 008 for protocol scenarios\nINFO collecting synthetic fixture 009 for protocol scenarios\nINFO collecting synthetic fixture 010 for protocol scenarios\nINFO collecting synthetic fixture 011 for protocol scenarios\nINFO collecting synthetic fixture 012 for protocol scenarios\nINFO collecting synthetic fixture 013 for protocol scenarios\nINFO collecting synthetic fixture 014 for protocol scenarios\nINFO collecting synthetic fixture 015 for protocol scenarios\nINFO collecting synthetic fixture 016 for protocol scenarios\nINFO collecting synthetic fixture 017 for protocol scenarios\nINFO collecting synthetic fixture 018 for protocol scenarios\nINFO collecting synthetic fixture 019 for protocol scenarios\nINFO collecting synthetic fixture 020 for protocol scenarios\nINFO collecting synthetic fixture 021 for protocol scenarios\nINFO collecting synthetic fixture 022 for protocol scenarios\nINFO collecting synthetic fixture 023 for protocol scenarios\nINFO collecting synthetic fixture 024 for protocol scenarios\nINFO collecting synthetic fixture 025 for protocol scenarios\nINFO collecting synthetic fixture 026 for protocol scenarios\nINFO collecting synthetic fixture 027 for protocol scenarios\nINFO collecting synthetic fixture 028 for protocol scenarios\nINFO collecting synthetic fixture 029 for protocol scenarios\nINFO collecting synthetic fixture 030 for protocol scenarios\nINFO collecting synthetic fixture 031 for protocol scenarios\nINFO collecting synthetic fixture 032 for protocol scenarios\nINFO collecting synthetic fixture 033 for protocol scenarios\nINFO collecting synthetic fixture 034 for protocol scenarios\nINFO collecting synthetic fixture 035 for protocol scenarios\nINFO collecting synthetic fixture 036 for protocol scenarios\nINFO collecting synthetic fixture 037 for protocol scenarios\nINFO collecting synthetic fixture 038 for protocol scenarios\nINFO collecting synthetic fixture 039 for protocol scenarios\nINFO collecting synthetic fixture 040 for protocol scenarios\nINFO collecting synthetic fixture 041 for protocol scenarios\nINFO collecting synthetic fixture 042 for protocol scenarios\nINFO collecting synthetic fixture 043 for protocol scenarios\nINFO collecting synthetic fixture 044 for protocol scenarios\nINFO collecting synthetic fixture 045 for protocol scenarios\nINFO collecting synthetic fixture 046 for protocol scenarios\nINFO collecting synthetic fixture 047 for protocol scenarios\nINFO collecting synthetic fixture 048 for protocol scenarios\nINFO collecting synthetic fixture 049 for protocol scenarios\nINFO collecting synthetic fixture 050 for protocol scenarios\nINFO collecting synthetic fixture 051 for protocol scenarios\nINFO collecting synthetic fixture 052 for protocol scenarios\nINFO collecting synthetic fixture 053 for protocol scenarios\nINFO collecting synthetic fixture 054 for protocol scenarios\nINFO collecting synthetic fixture 055 for protocol scenarios\nINFO collecting synthetic fixture 056 for protocol scenarios\nINFO collecting synthetic fixture 057 for protocol scenarios\nINFO collecting synthetic fixture 058 for protocol scenarios\nINFO collecting synthetic fixture 059 for protocol scenarios\nINFO collecting synthetic fixture 060 for protocol scenarios\nINFO collecting synthetic fixture 061 for protocol scenarios\nINFO collecting synthetic fixture 062 for protocol scenarios\nINFO collecting synthetic fixture 063 for protocol scenarios\nINFO collecting synthetic fixture 064 for protocol scenarios\nINFO collecting synthetic fixture 065 for protocol scenarios\nINFO collecting synthetic fixture 066 for protocol scenarios\nINFO collecting synthetic fixture 067 for protocol scenarios\nINFO collecting synthetic fixture 068 for protocol scenarios\nINFO collecting synthetic fixture 069 for protocol scenarios\nINFO collecting synthetic fixture 070 for protocol scenarios\nINFO collecting synthetic fixture 071 for protocol scenarios\nINFO collecting synthetic fixture 072 for protocol scenarios\nINFO collecting synthetic fixture 073 for protocol scenarios\nINFO collecting synthetic fixture 074 for protocol scenarios\nINFO collecting synthetic fixture 075 for protocol scenarios\nINFO collecting synthetic fixture 076 for protocol scenarios\nINFO collecting synthetic fixture 077 for protocol scenarios\nINFO collecting synthetic fixture 078 for protocol scenarios\nINFO collecting synthetic fixture 079 for protocol scenarios\nINFO collecting synthetic fixture 080 for protocol scenarios\nINFO collecting synthetic fixture 081 for protocol scenarios\nINFO collecting synthetic fixture 082 for protocol scenarios\nINFO collecting synthetic fixture 083 for protocol scenarios\nINFO collecting synthetic fixture 084 for protocol scenarios\nINFO collecting synthetic fixture 085 for protocol scenarios\nINFO collecting synthetic fixture 086 for protocol scenarios\nINFO collecting synthetic fixture 087 for protocol scenarios\nINFO collecting synthetic fixture 088 for protocol scenarios\nINFO collecting synthetic fixture 089 for protocol scenarios\nINFO collecting synthetic fixture 090 for protocol scenarios\nINFO collecting synthetic fixture 091 for protocol scenarios\nINFO collecting synthetic fixture 092 for protocol scenarios\nINFO collecting synthetic fixture 093 for protocol scenarios\nINFO collecting synthetic fixture 094 for protocol scenarios\nINFO collecting synthetic fixture 095 for protocol scenarios\nINFO collecting synthetic fixture 096 for protocol scenarios\nINFO collecting synthetic fixture 097 for protocol scenarios\nINFO collecting synthetic fixture 098 for protocol scenarios\nINFO collecting synthetic fixture 099 for protocol scenarios\nINFO collecting synthetic fixture 100 for protocol scenarios\nINFO collecting synthetic fixture 101 for protocol scenarios\nINFO collecting synthetic fixture 102 for protocol scenarios\nINFO collecting synthetic fixture 103 for protocol scenarios\nINFO collecting synthetic fixture 104 for protocol scenarios\nINFO collecting synthetic fixture 105 for protocol scenarios\nINFO collecting synthetic fixture 106 for protocol scenarios\nINFO collecting synthetic fixture 107 for protocol scenarios\nINFO collecting synthetic fixture 108 for protocol scenarios\nINFO collecting synthetic fixture 109 for protocol scenarios\nINFO collecting synthetic fixture 110 for protocol scenarios\nINFO collecting synthetic fixture 111 for protocol scenarios\nINFO collecting synthetic fixture 112 for protocol scenarios\nINFO collecting synthetic fixture 113 for protocol scenarios\nINFO collecting synthetic fixture 114 for protocol scenarios\nINFO collecting synthetic fixture 115 for protocol scenarios\ntests/test_stream.py:27: TimeoutError: waiting for frame after closing\nFAILED tests/test_stream.py::test_close\nJob exited with code 1"
+      }
+    ],
+    "evidence": [
+      117
+    ],
+    "why": "Stream close timed out while waiting for a frame."
+  },
+  {
+    "id": 159,
+    "repo": "demo/commands",
+    "split": "test",
+    "steps": [
+      {
+        "step_name": "Command tests",
+        "log": "Built documentation\nStyle check passed\nsrc/commands.py:18: KeyError: 'format'\nFAILED tests/test_output.py::test_summary"
+      }
+    ],
+    "evidence": [
+      4
+    ],
+    "why": "The command failed on a missing format key during tests."
+  },
+  {
+    "id": 1,
+    "repo": "training/import",
+    "split": "train",
+    "steps": [
+      {
+        "step_name": "Linter",
+        "log": "Scan started\nChecking package\nsrc/settings.py:4:1: F401 'os' imported but unused\nFound 1 error\nJob exited with code 1"
+      }
+    ],
+    "evidence": [
+      4
+    ],
+    "why": "Unused import."
+  },
+  {
+    "id": 2,
+    "repo": "training/render",
+    "split": "train",
+    "steps": [
+      {
+        "step_name": "Unit tests",
+        "log": "Collecting tests\nStarting execution\ntests/test_render.py:12: AssertionError: expected 2, got 3\n1 failed, 4 passed\nJob exited with code 1"
+      }
+    ],
+    "evidence": [
+      4
+    ],
+    "why": "Incorrect numerical result."
+  },
+  {
+    "id": 3,
+    "repo": "training/config",
+    "split": "train",
+    "steps": [
+      {
+        "step_name": "Configuration tests",
+        "log": "Creating temporary configuration\nsrc/config.py:34: ValueError: invalid retry count\n1 failed, 8 passed\nJob exited with code 1"
+      }
+    ],
+    "evidence": [
+      3
+    ],
+    "why": "Invalid configuration value."
+  }
+]

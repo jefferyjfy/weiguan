@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>观微 Agent · 日志诊断</title>
+<style>body{max-width:48rem;margin:3rem auto;padding:0 1rem;font:16px/1.6 system-ui}textarea,input:not([type]){box-sizing:border-box;width:100%;padding:.6rem}label,button{display:block;margin:.7rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}button{padding:.45rem 1rem}</style>
+<a href="/knowledge">文档问答</a><h1>日志诊断</h1><form>
+<label><input type="checkbox" id="ci">分析 Python CI 日志（最多 200 万字符）</label>
+<div id="ci-options" hidden>
+<small>默认按加上行号后的长度选择。6,000 字符以内，模型一次读全文。更长的日志先在本地筛选，模型可再搜索最多 3 次，证据足够就直接回答。预览可查看首轮将发送的日志内容。</small>
+<label>示例 <select id="ci-example">
+<option value="" disabled>自定义日志</option>
+<option value="5" selected>#5 未使用的导入</option>
+<option value="108">#108 覆盖率未达标</option>
+<option value="144">#144 导出文件失败</option>
+<option value="159">#159 命令参数缺失</option>
+<option value="145">#145 长日志中的连接超时</option>
+</select></label>
+<small>所有示例均为合成日志。切换示例会替换输入并开启预览。</small>
+</div>
+<label>问题<input id="question" required value="请求 r42 为什么失败？下一步查什么？"></label>
+<label>日志<textarea id="log" rows="5" required>INFO request_id=r42 started
+ERROR request_id=r42 database connection timed out
+WARN request_id=r42 upstream status=503</textarea></label>
+<label><input type="checkbox" id="preview" checked>仅预览（不调用大语言模型）</label>
+<small>请在提交前脱敏。任务和完整日志保存在本机。正式诊断会将问题和日志内容发给 OpenAI，短 CI 日志会发送全文。模型调用可能产生费用。</small>
+<button>提交任务</button></form>
+<p role="status" id="status"></p><pre id="result"></pre><a href="/docs">API 文档</a>
+<script src="/diagnose.js"></script></html>
