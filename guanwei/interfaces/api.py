@@ -15,6 +15,7 @@ from guanwei.tasks import worker
 from guanwei.interfaces.ci_examples import example_logs
 from guanwei.interfaces.knowledge_api import router as knowledge_router
 from guanwei.interfaces.monitor_api import router as monitor_router
+from guanwei.interfaces.actions_api import router as actions_router
 from guanwei.tasks.lifecycle import task_workers
 from guanwei.monitoring.service import monitoring
 from guanwei.security.access import AccessMiddleware, current_principal, load_access
@@ -38,6 +39,7 @@ app = FastAPI(title="Guanwei Agent", lifespan=lifespan)
 app.add_middleware(AccessMiddleware)
 app.include_router(knowledge_router)
 app.include_router(monitor_router)
+app.include_router(actions_router)
 
 @app.get("/examples/public")
 def public_examples():

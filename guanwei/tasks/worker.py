@@ -12,6 +12,7 @@ from guanwei.retrieval.runbooks import retrieve_with_trace
 from guanwei.storage.database import connect
 from guanwei.storage import task_store
 from guanwei.security.limits import model_context
+from guanwei.memory import long_term
 
 
 def _retry_busy(stop, operation, *args):
@@ -58,7 +59,12 @@ def work(name, stop, path=DB):
                         if isinstance(request, list):
                             result = call_model(client, model, request, 600)
                         else:
-                            result = run_agent(client, model, request["question"], request["log"], ci=ci)
+                            recalled = long_term.format_memories(long_term.recall_for_subject(path, subject))
+                            if recalled:
+                                result = run_agent(client, model, request["question"], request["log"],
+                                                   ci=ci, memories=recalled)
+                            else:
+                                result = run_agent(client, model, request["question"], request["log"], ci=ci)
                 state = "done"
             except Exception as exc:
                 state, result = "failed", {"error": type(exc).__name__}

@@ -12,8 +12,11 @@ from guanwei.security.limits import audit_tool
 from guanwei.security.redaction import redact
 
 
-def read_full_ci(client, model, question, log):
-    content = json.dumps({"question": redact(question), "log": number_lines(redact(log))}, ensure_ascii=False)
+def read_full_ci(client, model, question, log, *, memories=None):
+    payload = {"question": redact(question), "log": number_lines(redact(log))}
+    if memories:
+        payload["historical_memories_reference_only"] = [redact(str(m)) for m in memories]
+    content = json.dumps(payload, ensure_ascii=False)
     response = create_response(
         client,
         model=model, instructions=CI_FULL_INSTRUCTIONS,
@@ -26,18 +29,27 @@ def read_full_ci(client, model, question, log):
     return {"answer": redact(response.output_text), "model": response.model}
 
 
-def run_agent(client, model, question, log, *, ci=False):
+def run_agent(client, model, question, log, *, ci=False, memories=None):
     question, log = redact(question), redact(log)
+    safe_memories = [redact(str(m)) for m in memories] if memories else None
     initial = question
     if ci:
         context = prepare_ci_context(log)
         if context["ci_route"] == "full":
-            return {**context, **read_full_ci(client, model, question, log),
+            return {**context, **read_full_ci(client, model, question, log, memories=safe_memories),
                     "tool_calls": [], "model_calls": 1}
         # Scores are useful for inspection but are not probabilities of a root cause.
-        initial = json.dumps({
+        payload = {
             "question": question,
             "ci_evidence": [{"line": e["line"], "text": e["text"]} for e in context["ci_evidence"]],
+        }
+        if safe_memories:
+            payload["historical_memories_reference_only"] = safe_memories
+        initial = json.dumps(payload, ensure_ascii=False)
+    elif safe_memories:
+        initial = json.dumps({
+            "question": question,
+            "historical_memories_reference_only": safe_memories,
         }, ensure_ascii=False)
 
     try:

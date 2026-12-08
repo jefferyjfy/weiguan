@@ -135,3 +135,9 @@ python -m evals.benchmark_ci --source .cache/public_logs/logchunks-all.json
 评测索引保留批量编码，将向量按切片顺序逐个写入 HNSW，同步阈值为 1。建库在系统临时目录完成；关闭数据库文件后，将完整索引复制到评测目录，再原子切换当前版本。报告记录索引代号、图文件和模型指纹，方便在独立进程中复核排名。
 
 运行时产生的任务、索引、下载模型位于 `.cache/`，本地凭证位于 `.secrets/`。这两个目录都由 Git 忽略。
+
+## Personal Agent 扩展能力（最小侵入模块）
+
+- **标准 MCP Server（`guanwei/interfaces/mcp_server.py`）**：基于零额外依赖的 JSON-RPC 2.0 stdio 实现 Model Context Protocol，直接暴露 `search_knowledge`、`preview_ci_log`、`get_monitor_status`、`submit_diagnosis` 四个工具，支持 Cursor、Claude Desktop 等外部个人智能体直接挂载；所有输出均经过脱敏并写入审计日志。运行方式：`python -m guanwei.interfaces.mcp_server`。
+- **跨任务长期记忆（`guanwei/memory/long_term.py`）**：在独立 SQLite 表 `agent_memories` 中仅沉淀**经人工确认的根因或显式运维偏好**（防止未核实幻觉自我污染记忆库）。通过 `GET/POST /memories` 管理，并在后台 Worker 诊断同服务或同操作人任务时按需召回 Top 3 脱敏历史参考。
+- **Human-in-the-loop（HITL）审批闭环（`guanwei/agent/actions.py`、`guanwei/interfaces/actions_api.py`）**：对白名单建议动作（`rerun_probe`、`save_confirmed_memory`、`create_ticket_draft`）采用 `pending → approved → executed/failed` 严格单向状态机，通过 `POST /actions` 提案、`POST /actions/{id}/approve` 与 `/reject` 审批；批准阶段在 SQLite `BEGIN IMMEDIATE` 事务中原子抢占状态，杜绝并发重复执行并全程落审计。
