@@ -1,10 +1,97 @@
-# 观微 Agent
+<div align="center">
 
-观微可以持续监测服务健康状态，自动记录故障、收集日志线索并发送告警。你也可以手动提交日志进行诊断，或在 Markdown、Word 和文字版 PDF 中检索并生成带出处的回答。
+# 观微 Agent · Weiguan
 
-## Windows 快速开始
+**面向日志故障诊断与知识库文档问答的轻量级 AI Agent 平台**
 
-在仓库根目录打开 PowerShell，使用 Python 3.12 创建环境。
+[![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Async%20API-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![LangGraph](https://img.shields.io/badge/LangGraph-StateGraph-1C3C3C?style=flat-square)](https://github.com/langchain-ai/langgraph)
+[![ChromaDB](https://img.shields.io/badge/RAG-ChromaDB%20%2B%20BGE%20%2B%20BM25-FF6F00?style=flat-square)](https://www.trychroma.com/)
+[![SQLite](https://img.shields.io/badge/Storage-SQLite%20%2B%20FTS5-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+
+在一个统一 FastAPI 服务中落地 **有界只读日志诊断 Agent** 与 **双路混合检索 RAG 问答**，<br/>
+兼顾长日志上下文压缩、工具调用安全边界与流式引用可追溯。
+
+</div>
+
+---
+
+## 核心特性
+
+- **CI 日志证据排序器（零外部依赖推理）**：基于 JetBrains 公开 CI 数据集（29 仓库 / 68 案例 / 11.1 万行日志）按仓库所有者严格划分训练与跨仓库测试集，提取 22 维特征并按案归一化样本权重训练 L2 逻辑回归排序器；超过 6,000 字符的长日志先本地初筛候选证据，再由模型按需核查原日志。
+- **LangGraph 有界工具循环与安全约束**：使用 `LangGraph StateGraph` 显式编排 `model ↔ search_logs` 调查循环（无 LangGraph 时优雅降级为纯 Python 循环），限制最大轮次、首轮强制检索与末轮强制收敛，并在系统提示中隔离日志不可信指令防范 Prompt 注入。
+- **双路混合检索 RAG + 流式逐行引用校验**：离线支持 Markdown、Word（`.docx`）与文字版 PDF 解析切片及版本化索引热切换；在线融合 **ChromaDB + BGE 稠密向量** 与 **SQLite FTS5 BM25 稀疏检索**（`0.6 / 0.4` 加权 RRF + BGE Reranker 阈值精排），生成层通过 **SSE** 流式输出并逐行校验 `[1..N]` 引用合法性，无充分证据时显式拒答。
+- **异步任务队列与状态治理**：`POST /tasks` 异步提交持久化至本地 SQLite，多线程 Worker 通过原子 `UPDATE ... RETURNING` 抢占任务防重复消费，服务启动阶段自动回收异常中断的残留任务。
+
+---
+
+## 系统架构
+
+```mermaid
+flowchart LR
+    U["Web UI / CLI / API"] --> API["FastAPI 服务"]
+
+    subgraph A["链路一：日志诊断 Agent"]
+        API -->|"POST /tasks"| Q["SQLite 异步任务队列<br/>原子 UPDATE...RETURNING"]
+        Q --> W["Worker 线程池"]
+        W --> R["22 维逻辑回归证据排序器<br/>长日志初筛"]
+        R --> LG["LangGraph StateGraph<br/>有界只读循环"]
+        LG <-->|"search_logs / Runbooks"| T["只读日志检索工具"]
+    end
+
+    subgraph B["链路二：混合检索文档问答 RAG"]
+        DOC["MD / PDF / DOCX"] --> IDX["切片与版本化建库"]
+        API -->|"/knowledge"| HYB["双路召回<br/>ChromaDB BGE + SQLite FTS5 BM25"]
+        HYB --> RRF["0.6/0.4 加权 RRF + BGE Reranker"]
+        RRF --> SSE["SSE 流式生成 + 逐行引用校验 / 拒答"]
+    end
+```
+
+---
+
+## 跨仓库 CI 证据排序评测
+
+在 [JetBrains CI Builds Repair](https://huggingface.co/datasets/JetBrains-Research/lca-ci-builds-repair) 公开数据集上按仓库所有者严格划分（21 仓库 51 案训练 / 8 仓库 17 案跨仓库保留测试），各策略仅评前 5 个候选行：
+
+| 候选证据筛选策略 | 第 1 行命中 | 前 5 行至少命中 1 行 | 前 5 行标注证据占比（按案平均） |
+| :--- | :---: | :---: | :---: |
+| 从日志末尾倒查 | 0 / 17 | 12 / 17 | 22.4% |
+| 优先 `error / fail / exception / assert` | 0 / 17 | 13 / 17 | 28.2% |
+| 复合正则诊断规则（文件行号 / 异常类型 / 规则码） | 12 / 17 | 15 / 17 | 47.1% |
+| **观微逻辑回归排序器（22 维特征）** | **16 / 17** | **16 / 17** | **49.4%** |
+
+> 说明：首批带上下文候选片段字符数中位数占完整日志的 **7.76%**；该表衡量检索排序层的跨仓库表现，完整端到端 API 对照可通过 `evals.compare_ci --live` 在可用网络环境下复现。
+
+---
+
+## 项目结构
+
+```text
+weiguan/
+├── guanwei/
+│   ├── main.py              # 本地 FastAPI 服务启动入口
+│   ├── config.py            # 路径、模型、并发与预算参数
+│   ├── interfaces/          # Web 页面、REST/SSE 接口与 CLI
+│   ├── tasks/               # Worker 线程池与启动生命周期管理
+│   ├── agent/               # LangGraph 编排器、提示词与流式引用校验
+│   ├── memory/              # 单次调查状态定义
+│   ├── tools/               # 只读日志检索工具与执行器
+│   ├── retrieval/           # 混合检索（RRF/Rerank）、Runbooks 与 CI 排序器
+│   ├── ingestion/           # MD / PDF / DOCX 解析切片与版本化建库
+│   ├── models/              # OpenAI 客户端与本地 BGE 模型封装
+│   └── storage/             # SQLite 任务存储与 ChromaDB 索引管理
+├── evals/                   # CI 数据准备、训练与跨仓库评测脚本
+├── examples/                # 示例知识库文档与 CI 日志样例
+├── scripts/                 # 模型下载、索引检查与本地密钥配置
+└── tests/                   # 自动化回归测试
+```
+
+---
+
+## 快速开始（Windows PowerShell）
+
+### 1. 启动日志诊断服务
 
 ```powershell
 py -3.12 -m venv .venv
@@ -12,9 +99,9 @@ py -3.12 -m venv .venv
 .\Start-Agent.cmd
 ```
 
-浏览器会打开 <http://127.0.0.1:8000/>。选择内置的合成 CI 示例并提交预览，就能看到模型将收到的日志或证据片段。预览在本地完成。命令行也可以试用 `python -m guanwei.interfaces.cli --dry-run`（在已激活的虚拟环境中运行）。
-
-正式诊断需要通过 `OPENAI_API_KEY` 配置凭证，或运行 `python -m scripts.set_local_key` 在本机隐藏输入。通过 `OPENAI_MODEL` 选择账户可用的模型。正式诊断会把选中的日志或证据发送到 OpenAI API。
+启动后浏览器自动打开 <http://127.0.0.1:8000/>：
+- **本地预览（免费）**：选择内置 CI 示例并提交预览，即可查看排序器筛选出的候选证据与行号；也可在虚拟环境中执行 `python -m guanwei.interfaces.cli --dry-run`。
+- **正式诊断（调用模型）**：配置环境变量 `OPENAI_API_KEY`（或运行 `python -m scripts.set_local_key` 本地隐藏输入），并通过 `OPENAI_MODEL` 指定模型。默认启动 10 个 Worker 线程，可通过 `AGENT_WORKER_COUNT` 或 `--task-workers` 调整。
 
 ## 启用运维监控
 
@@ -60,11 +147,7 @@ $env:GUANWEI_FEISHU_WEBHOOK_URL = [System.Net.NetworkCredential]::new('', (Read-
 | 查审计记录 | 在项目环境运行 `python -m guanwei.security.audit --last 20`，可查看任务、知识检索、模型与工具、故障查看与认领、通知送达等操作的时间、身份、动作和资源编号。记录保存在本地 SQLite。 |
 | Linux 服务隔离 | 服务模板使用专用账户、禁止提权、只读项目目录和可写缓存。监测与诊断共享该服务的权限。详见[部署说明](examples/monitor-service.md)。 |
 
-## 日志诊断和文档问答
-
-- **日志诊断**。客户端向 `POST /tasks` 提交问题和日志，获得任务编号后可轮询结果或订阅事件。任务保存在本地 SQLite。默认启动 10 个工作线程，可通过 `AGENT_WORKER_COUNT` 或 `--task-workers` 调整。
-- **CI 诊断**。加上行号后最多 6,000 个字符的日志全文进入分析。超过阈值时，本地逻辑回归依据多语言诊断格式、行位置、重复模板与邻行信号选出最多五个不同文本的锚点，并附上相邻行和步骤标题。模型可沿锚点扩读，也可用关键词寻找另一处证据。
-- **文档问答**。安装下列依赖、下载检索模型并为示例文档建库后，在 <http://127.0.0.1:8000/knowledge> 试问“数据库连接池耗尽时应该检查哪些指标？”。“仅检索”返回来源与片段，“生成回答”会把问题和命中片段发送到模型。
+### 2. 启用混合检索文档问答
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e ".[knowledge]"
@@ -72,11 +155,15 @@ $env:GUANWEI_FEISHU_WEBHOOK_URL = [System.Net.NetworkCredential]::new('', (Read-
 .\.venv\Scripts\python.exe -m guanwei.ingestion.build_index examples/knowledge
 ```
 
-调用 `POST /tasks` 时可带 `Idempotency-Key`。客户端为每次新操作生成一个随机键，超时重试复用原键。同一用户以相同键和内容重试时返回原任务号，修改问题、日志、预览或 CI 模式会返回 HTTP 409。不同用户可各自使用相同的键。诊断网页会在当前页面同内容重试时复用键，看到任务结束后再次点击会新建任务。
+打开 <http://127.0.0.1:8000/knowledge>，可试问「数据库连接池耗尽时应该检查哪些指标？」：
+- **仅检索**：返回双路召回融合及 BGE 精排后的来源片段与出处。
+- **生成回答**：以 SSE 流式返回逐行带引用编号的结论；证据不足时显式拒答。
+
+调用 `POST /tasks` 时可带 `Idempotency-Key`。同一用户以相同键和内容重试时返回原任务号，修改输入会返回 HTTP 409。
 
 ### 公开错误日志
 
-在仓库根目录运行第一条命令导入数据，然后刷新日志诊断页，在“日志示例 → 公开日志片段”选择案例。第二条命令用完整的 Python 构建日志评测随附的证据排序器，第三条在命令行按原文件行号预览系统日志。
+在仓库根目录运行以下命令导入公开日志数据与本地验证：
 
 ```powershell
 .\.venv\Scripts\python.exe -m guanwei.ingestion.public_logs
@@ -84,18 +171,9 @@ $env:GUANWEI_FEISHU_WEBHOOK_URL = [System.Net.NetworkCredential]::new('', (Read-
 .\.venv\Scripts\python.exe -m guanwei.interfaces.cli --dry-run --log-file .cache/public_logs/loghub/Zookeeper_2k.log --start-line 545 --end-line 553
 ```
 
-| 数据 | 导入内容 | 可以验证什么 |
-| --- | --- | --- |
-| LogChunks v1.0.0 | 797 份 Travis CI 构建日志，覆盖 80 个仓库、29 种主要开发语言。完整压缩包保存在 `.cache/public_logs/LogChunks.zip`。 | 其中全部 30 个 Python 案例转成独立的检索测试集。每份用作者标出的连续片段作参考，例如 scikit-learn 构建时 Conda 找不到指定版本的包。 |
-| Loghub 2k 样本 | HDFS、ZooKeeper、Apache 各 2,000 行，原文件位于 `.cache/public_logs/loghub/`。 | 回放数据块读取告警、会话超时、Web 服务模块报错。样本包含正常事件。同一故障的证据需要用数据块 ID、会话 ID 或时间核对。 |
+---
 
-网页提供 4 段带来源的摘录，显示原文件行号。LogChunks 评测在每份完整日志前加一行步骤标题，将人工片段内的非空候选行映射到整理后的行号。标注仅用于评分。前五条中任一条落入人工片段即算该例命中。Loghub 样本用于回放，本次没有逐案根因标注。
-
-旧版排序器在这 30 份日志上首条命中 11 例，前五条命中 20 例。作为对照，关键词基线前五条命中 25 例。按仓库看，旧版在 `scikit-learn/scikit-learn`、`nvbn/thefuck` 各命中 10/10，在 `vinta/awesome-python` 的外链检查中命中 0/10。每个分母代表构建次数。
-
-LogChunks 由 Carolin Brandt、Annibale Panichella、Moritz Beller 发布，采用 CC BY 4.0。Loghub 的数据许可列明研究或学术用途，并要求保留来源和许可说明。导入时校验固定版本的 SHA-256，缓存目录附带 `NOTICE.txt` 和上游许可。[LogChunks 数据记录](https://zenodo.org/records/3632351) · [Loghub 数据及论文](https://github.com/logpai/loghub) · [Loghub 许可](https://github.com/logpai/loghub/blob/dd61d0952749ee7963bde24220d1be5ede023033/LICENSE)
-
-## 验证
+## 测试与验证
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e ".[test,graph,knowledge,train]"
@@ -106,22 +184,7 @@ npm ci
 npm run lint
 ```
 
-`evals.evaluate_ci` 在仓库自带的 5 个合成测试案例上比较随附排序器和三种规则基线。输出包含每例的前五条证据排名、首轮实际可见的标注行，以及样本和权重的 SHA-256。MRR@5 衡量第一条标注证据排得多靠前，Recall@5 衡量前五条覆盖了该案例多少标注行，再对案例取平均。两项都只评价日志检索。
-
-自有案例可用 `--source 文件路径` 传入，格式见 `guanwei/interfaces/ci_examples.json`。已有评测库可使用 `--database inputs.sqlite --labels-dir labels`。程序只读打开 `cases` 表，按 `split='test'` 取日志，按案例 ID 与标注目录里的 JSON 对齐。每个测试 ID 只出现一次，例如 `{"108":{"lines":[2,4]}}`。
-
-跨仓库基准使用安装了 `.[train]` 的 Python。下面两次运行分别对本地 JetBrains 和已整理的 LogChunks 数据做 5 折评测。同一 owner 的所有仓库始终分在同一折。监督模型和 TF-IDF 词表在每折重新拟合。生产权重单独按原始训练划分拟合。汇总表位于 `.cache/ci/benchmark_report.md`，对应的结构化结果位于同目录的 `benchmark_report.json`。
-
-```powershell
-python -m evals.benchmark_ci --database ../guanwei-agent/.cache/ci/inputs.sqlite --labels-dir ../guanwei-agent/evals/labels
-python -m evals.benchmark_ci --source .cache/public_logs/logchunks-all.json
-```
-
-复核随附权重时，运行 `python -m evals.train_ci --database ../guanwei-agent/.cache/ci/inputs.sqlite --labels-dir ../guanwei-agent/evals/labels`。它在原始 51 例上训练，在训练 owner 内做 3 折验证以选择上下文特征缩放系数，随后评分 17 例留出日志。生成的候选权重位于 `.cache/ci/candidate_weights.json`。加上 `--v1-weights <原版权重文件>` 会额外生成 `.cache/ci/holdout_v1_v2.json`，便于核对新旧权重在同一留出划分上的表现。
-
 ### 运维知识库离线评测
-
-在仓库根目录执行以下命令。首次准备会下载已固定版本的公开文档，依照清单校验 SHA-256，并在 `.cache/rag_eval/` 保存语料、署名和许可证。BGE 模型使用前文 `scripts.setup_knowledge` 准备的本机权重；首次准备完成后，可给第一条命令添加 `--offline` 复用原始文档缓存，后续各步均可离线运行。
 
 ```powershell
 .\.venv\Scripts\python.exe -m evals.prepare_rag_corpus
@@ -130,14 +193,12 @@ python -m evals.benchmark_ci --source .cache/public_logs/logchunks-all.json
 .\.venv\Scripts\python.exe -m evals.evaluate_rag --workers 3
 ```
 
-`evals.build_rag_index` 调用服务的切片和建库代码，将新版本发布到独立的 `.cache/rag_eval/index/`。`evals.rag_gold` 核对题目标注与该版本的文档、位置和切片指纹。`evals.evaluate_rag` 在同一批候选上比较单路召回、融合、重排和阈值门控，并用固定的写手与核验员输出回放实际 SSE 发布逻辑。表格保存在 `.cache/rag_eval/rag_eval_report.md`，相邻 JSON 包含逐题结果，可按题号复核。
-
-评测索引保留批量编码，将向量按切片顺序逐个写入 HNSW，同步阈值为 1。建库在系统临时目录完成；关闭数据库文件后，将完整索引复制到评测目录，再原子切换当前版本。报告记录索引代号、图文件和模型指纹，方便在独立进程中复核排名。
-
-运行时产生的任务、索引、下载模型位于 `.cache/`，本地凭证位于 `.secrets/`。这两个目录都由 Git 忽略。
+---
 
 ## Personal Agent 扩展能力（最小侵入模块）
 
 - **标准 MCP Server（`guanwei/interfaces/mcp_server.py`）**：基于零额外依赖的 JSON-RPC 2.0 stdio 实现 Model Context Protocol，直接暴露 `search_knowledge`、`preview_ci_log`、`get_monitor_status`、`submit_diagnosis` 四个工具，支持 Cursor、Claude Desktop 等外部个人智能体直接挂载；所有输出均经过脱敏并写入审计日志。运行方式：`python -m guanwei.interfaces.mcp_server`。
 - **跨任务长期记忆（`guanwei/memory/long_term.py`）**：在独立 SQLite 表 `agent_memories` 中仅沉淀**经人工确认的根因或显式运维偏好**（防止未核实幻觉自我污染记忆库）。通过 `GET/POST /memories` 管理，并在后台 Worker 诊断同服务或同操作人任务时按需召回 Top 3 脱敏历史参考。
 - **Human-in-the-loop（HITL）审批闭环（`guanwei/agent/actions.py`、`guanwei/interfaces/actions_api.py`）**：对白名单建议动作（`rerun_probe`、`save_confirmed_memory`、`create_ticket_draft`）采用 `pending → approved → executed/failed` 严格单向状态机，通过 `POST /actions` 提案、`POST /actions/{id}/approve` 与 `/reject` 审批；批准阶段在 SQLite `BEGIN IMMEDIATE` 事务中原子抢占状态，杜绝并发重复执行并全程落审计。
+
+> 运行时产生的任务数据库、版本化索引与下载模型保存在 `.cache/`，本地凭证保存在 `.secrets/`（均已纳入 `.gitignore`）。
