@@ -6,9 +6,13 @@ def number_lines(log):
     return "\n".join(f"L{i} {line}" for i, line in enumerate(log.splitlines(), 1))
 
 
-def prepare_ci_context(log):
+def uses_full_ci_context(log):
     # Avoid making a full numbered copy of a large log just to measure it.
-    if len(log) <= CI_FULL_TEXT_CHARS and len(number_lines(log)) <= CI_FULL_TEXT_CHARS:
+    return len(log) <= CI_FULL_TEXT_CHARS and len(number_lines(log)) <= CI_FULL_TEXT_CHARS
+
+
+def prepare_ci_context(log):
+    if uses_full_ci_context(log):
         evidence = [{"line": i, "text": line, "score": None}
                     for i, line in enumerate(log.splitlines(), 1)]
         return {"ci": True, "ci_route": "full", "ci_evidence": evidence}

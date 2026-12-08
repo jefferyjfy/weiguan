@@ -1,5 +1,7 @@
 """Start the local task service and open its interactive API page."""
 import argparse
+import errno
+import http.client
 import json
 import os
 import socket
@@ -7,29 +9,61 @@ import threading
 import time
 import urllib.request
 import webbrowser
+from contextlib import ExitStack, closing
 
 import uvicorn
 from guanwei.config import get_worker_count
 
 HOST = "127.0.0.1"
 PORT = 8000
-PAGE = f"http://{HOST}:{PORT}/"
+FALLBACK_PORT = 8010
 
 
-def existing_service():
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+def _local_json(port, route):
+    """Return local JSON, or None for a protected Guanwei schema."""
     try:
-        with opener.open(f"http://{HOST}:{PORT}/openapi.json", timeout=2) as response:
-            return json.load(response).get("info", {}).get("title") == "Guanwei Agent"
-    except (OSError, ValueError):
-        return False
+        with closing(http.client.HTTPConnection(HOST, port, timeout=2)) as connection:
+            connection.request("GET", route)
+            with connection.getresponse() as response:
+                if (route == "/openapi.json" and response.status in (401, 403)
+                        and response.getheader("X-Guanwei-Service") == "guanwei"):
+                    return None
+                if response.status != 200:
+                    return {}
+                value = json.loads(response.read(1_048_576))
+                return value if isinstance(value, dict) else {}
+    except (OSError, ValueError, http.client.HTTPException):
+        return {}
 
 
-def open_when_ready(server):
+def _reuse(port, explicit_port, route, gateway_requested):
+    schema = _local_json(port, "/openapi.json")
+    if schema is not None:
+        info = schema.get("info")
+        if not isinstance(info, dict) or info.get("title") != "Guanwei Agent":
+            return None
+    if explicit_port is not None and explicit_port != port:
+        print(f"Guanwei is already running on port {port}. Stop it before changing ports.")
+        return 1
+    if schema is None:
+        print(f"Guanwei is already running on port {port}. Open it through your sign-in gateway.")
+        return 0
+    if gateway_requested:
+        print(f"Guanwei on port {port} is in local mode. Restart it to apply gateway access settings.")
+        return 1
+    if route == "/monitor" and not _local_json(port, "/monitor/status").get("enabled"):
+        print(f"Guanwei on port {port} has no active monitoring configuration. Restart it with --monitor-config.")
+        return 1
+    webbrowser.open(f"http://{HOST}:{port}{route}")
+    print(f"Guanwei is already running on port {port}. Restart it to apply configuration changes.")
+    return 0
+
+
+def open_when_ready(server, page):
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline and not server.should_exit:
         if server.started:
-            webbrowser.open(PAGE)
+            webbrowser.open(page)
             return
         time.sleep(0.2)
 
@@ -37,39 +71,66 @@ def open_when_ready(server):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--task-workers", type=int, help="Task worker threads (1-64)")
+    parser.add_argument("--monitor-config", metavar="FILE", help="Enable monitoring using a local JSON file")
+    parser.add_argument("--port", type=int, help="Loopback port (1-65535, default 8000, fallback 8010)")
     args = parser.parse_args()
+    if args.port is not None and not 1 <= args.port <= 65535:
+        parser.error("--port must be between 1 and 65535")
+    if args.monitor_config:
+        os.environ["GUANWEI_MONITOR_CONFIG"] = args.monitor_config
+    route = "/monitor" if os.getenv("GUANWEI_MONITOR_CONFIG") else "/"
+    gateway_requested = any(name in os.environ for name in ("GUANWEI_ACCESS_CONFIG", "GUANWEI_PROXY_TOKEN"))
     if args.task_workers is not None:
         os.environ["AGENT_WORKER_COUNT"] = str(args.task_workers)
     try:
         count = get_worker_count()
     except ValueError as exc:
         parser.error(str(exc))
-    if existing_service():
-        webbrowser.open(PAGE)
-        print("Service is already running. Restart it to apply worker count changes. Opened its API page.")
-        return 0
     # Honor explicit environment configuration, then reuse the Windows proxy.
     proxies = urllib.request.getproxies()
     if not os.getenv("HTTPS_PROXY") and not os.getenv("https_proxy"):
         proxy = proxies.get("https")
         if proxy:
             os.environ["HTTPS_PROXY"] = proxy
-    # Bind before starting workers so a duplicate launch cannot interrupt tasks.
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
-        try:
-            listener.bind((HOST, PORT))
-        except OSError:
-            if existing_service():
-                webbrowser.open(PAGE)
-                return 0
-            print("Cannot bind port 8000. Another application or network restriction is blocking it.")
+    candidates = (args.port,) if args.port is not None else (PORT, FALLBACK_PORT)
+    with ExitStack() as sockets:
+        listener = None
+        # Also check the normal ports when an explicit port is supplied. Two
+        # servers must not run startup recovery against the same task database.
+        for port in dict.fromkeys((*candidates, PORT, FALLBACK_PORT)):
+            sock = sockets.enter_context(socket.socket(socket.AF_INET, socket.SOCK_STREAM))
+            try:
+                sock.bind((HOST, port))
+            except OSError as exc:
+                if exc.errno == errno.EADDRINUSE or getattr(exc, "winerror", None) == 10048:
+                    reused = _reuse(port, args.port, route, gateway_requested)
+                    if reused is not None:
+                        return reused
+                elif port in candidates and listener is None:
+                    print(f"Cannot bind {HOST}:{port}: {exc}")
+                    return 1
+                continue
+            if listener is None and port in candidates:
+                listener, selected_port = sock, port
+                listener.listen()
+            else:
+                sock.close()
+        if listener is None:
+            print(f"No available port at {HOST}. Ports already in use: {', '.join(map(str, candidates))}.")
             return 1
+        page = f"http://{HOST}:{selected_port}{route}"
         server = uvicorn.Server(uvicorn.Config(
-            "guanwei.interfaces.api:app", host=HOST, port=PORT, log_level="info"
+            "guanwei.interfaces.api:app", host=HOST, port=selected_port, log_level="info"
         ))
-        threading.Thread(target=open_when_ready, args=(server,), daemon=True).start()
-        print(f"Starting {count} task worker threads. Keep this window open. Press Ctrl+C to stop.")
+        if gateway_requested:
+            print(f"Starting Guanwei on port {selected_port} with {count} task worker threads. "
+                  "Open it through your sign-in gateway. Press Ctrl+C to stop.")
+        else:
+            threading.Thread(target=open_when_ready, args=(server, page), daemon=True).start()
+            print(f"Starting Guanwei at {page} with {count} task worker threads. Press Ctrl+C to stop.")
         server.run(sockets=[listener])
+        if not server.started:
+            return 1
     return 0
 
 

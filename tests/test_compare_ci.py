@@ -22,6 +22,7 @@ class CompareTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch.object(compare, "ROOT", self.root))
+        self.enterContext(patch.object(compare, "DB", self.root / "usage.db"))
         self.client = self.enterContext(patch.object(compare, "create_client"))
         self.agent = self.enterContext(patch.object(compare, "run_agent"))
         self.enterContext(redirect_stdout(io.StringIO()))

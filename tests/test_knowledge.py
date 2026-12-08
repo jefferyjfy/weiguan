@@ -15,6 +15,22 @@ class KnowledgeTests(unittest.TestCase):
         pieces = list(chunks("abcdefghij", 6, 2))
         self.assertEqual(pieces, ["abcdef", "efghij"])
 
+    def test_contextual_chunking_preserves_heading(self):
+        body = "第一段排查连接池超时与慢查询。" * 10
+        pieces = list(chunks("# 连接池排障\n" + body, 80, 16))
+        self.assertGreaterEqual(len(pieces), 2)
+        for piece in pieces:
+            self.assertTrue(piece.startswith("# 连接池排障\n"))
+
+    def test_compound_term_tokenization(self):
+        from guanwei.storage.knowledge_index import terms
+        decoded = [bytes.fromhex(t).decode() for t in terms("systemd-analyze upstream_response_time")]
+        self.assertIn("systemd-analyze", decoded)
+        self.assertIn("systemd", decoded)
+        self.assertIn("analyze", decoded)
+        self.assertIn("upstream_response_time", decoded)
+        self.assertIn("upstream", decoded)
+
     def test_fusion(self):
         self.assertEqual(fuse(["a","a","b"], ["b","c"]), ["b","a","c"])
 

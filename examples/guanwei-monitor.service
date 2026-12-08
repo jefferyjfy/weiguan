@@ -1,0 +1,28 @@
+[Unit]
+Description=Guanwei operations monitor
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=guanwei
+Group=guanwei
+WorkingDirectory=/opt/weiguan
+Environment=GUANWEI_MONITOR_CONFIG=/opt/weiguan/monitor.json
+Environment=XDG_CACHE_HOME=/opt/weiguan/.cache
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/opt/weiguan/monitor.env
+ExecStart=/opt/weiguan/.venv/bin/python -m uvicorn guanwei.interfaces.api:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/opt/weiguan/.cache
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

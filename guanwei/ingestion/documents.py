@@ -51,23 +51,37 @@ def sections(path):
         yield f"第{i}节", section
 
 
-def chunks(text, size=320, overlap=48):
+def chunks(text, size=500, overlap=80):
     if not 0 <= overlap < size:
         raise ValueError("invalid overlap")
     text = re.sub(r"\n{3,}", "\n\n", text.replace("\x00", "")).strip()
-    def boundary(start, end, separators):
+    if not text:
+        return
+    # Preserve the section heading on continuation chunks (Contextual Chunking).
+    first_line, sep, rest = text.partition("\n")
+    heading = first_line.strip() if sep and re.match(r"^#{1,6}\s+\S", first_line) else ""
+    prefix = (heading + "\n") if heading and len(heading) + 24 < size else ""
+    body = rest.lstrip("\n") if prefix else text
+    body_size = size - len(prefix) if prefix else size
+    body_overlap = min(overlap, max(0, body_size - 1))
+
+    def boundary(src, start, end, separators):
         if not separators:
             return end
-        sep = separators[0]
-        pos = text.rfind(sep, start + max(overlap, size // 2), end)
-        return pos + len(sep) if pos >= 0 else boundary(start, end, separators[1:])
+        sep_tok = separators[0]
+        pos = src.rfind(sep_tok, start + max(body_overlap, body_size // 2), end)
+        return pos + len(sep_tok) if pos >= 0 else boundary(src, start, end, separators[1:])
+
+    if not body:
+        yield heading
+        return
     start = 0
-    while start < len(text):
-        end = min(start + size, len(text))
-        if end < len(text):
-            end = boundary(start, end, ["\n\n", "\n", "。", ". ", "，", " "])
-        if piece := text[start:end].strip():
-            yield piece
-        if end == len(text):
+    while start < len(body):
+        end = min(start + body_size, len(body))
+        if end < len(body):
+            end = boundary(body, start, end, ["\n\n", "\n", "。", ". ", "，", " "])
+        if piece := body[start:end].strip():
+            yield prefix + piece
+        if end == len(body):
             break
-        start = end - overlap
+        start = end - body_overlap

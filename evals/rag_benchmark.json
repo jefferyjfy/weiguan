@@ -1,0 +1,1670 @@
+[
+  {
+    "id": "e01",
+    "category": "exact",
+    "query": "FastAPI 中如何通过 .add_task() 添加后台任务？需要传入哪几类参数？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/background-tasks.md",
+        "location": "第4节·片段1",
+        "quote": "用 `.add_task()` 方法将任务函数传到",
+        "sha256": "e9434d356ddfc1693a709581502458f4f3a9abb82c4744ce32e72e6702ccf9de"
+      }
+    ],
+    "notes": "精确方法名与参数列表"
+  },
+  {
+    "id": "e02",
+    "category": "exact",
+    "query": "FastAPI 在反向代理后面运行时，为什么默认不解析 X-Forwarded-For 等代理请求头？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/behind-a-proxy.md",
+        "location": "第2节·片段1",
+        "quote": "由于服务器并不知道自己处在受信任的代理之后",
+        "sha256": "0b8c254f449ec9ed43d79a7fc6682ac995e47d27e2322b95ff8ae0f7640ebd9a"
+      }
+    ],
+    "notes": "代理头安全默认行为"
+  },
+  {
+    "id": "e03",
+    "category": "exact",
+    "query": "使用 fastapi run 启动服务时，如何通过 --root-path 和 --forwarded-allow-ips 指定路径前缀并读取当前 root_path？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/behind-a-proxy.md",
+        "location": "第8节·片段1",
+        "quote": "你可以获取应用在每个请求中使用的当前 `root_path`，它是 `scope` 字典的一部分",
+        "sha256": "87979cb00df4638b948d642e5c49fdbd1b7901c299fd73ca25e296beeb0e4651"
+      }
+    ],
+    "notes": "精确启动标志与 ASGI scope"
+  },
+  {
+    "id": "e04",
+    "category": "exact",
+    "query": "FastAPI 的 CORSMiddleware 支持哪些关键配置参数（如 allow_origins 和 allow_origin_regex）？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/cors.md",
+        "location": "第5节·片段2",
+        "quote": "`allow_origins` - 一个允许跨域请求的源列表",
+        "sha256": "d08a5511f046e201be040f552cd2e29a01be046a97eb5765b91eab5c44b01d98"
+      }
+    ],
+    "notes": "CORS 中间件参数"
+  },
+  {
+    "id": "e05",
+    "category": "exact",
+    "query": "FastAPI 如何在代码中定义 lifespan 参数来管理应用启动前和关闭后的资源？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/events.md",
+        "location": "第5节·片段2",
+        "quote": "`FastAPI` 的 `lifespan` 参数接受一个",
+        "sha256": "d7a6c496fdb5ca00343cfc82fa26a0c6332f35593ca9051ea1db3d93b6328fee"
+      }
+    ],
+    "notes": "lifespan 异步上下文管理器"
+  },
+  {
+    "id": "e06",
+    "category": "exact",
+    "query": "FastAPI 如何覆盖默认的 HTTPException 错误处理器以返回 PlainTextResponse？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/handling-errors.md",
+        "location": "第9节·片段1",
+        "quote": "也可以覆盖 `HTTPException` 的处理器",
+        "sha256": "a40304e2a9a95cf47f4254752e017bfeae11684c6adc54cf5eac7ccf2e4ddb52"
+      }
+    ],
+    "notes": "覆盖 HTTPException 处理器"
+  },
+  {
+    "id": "e07",
+    "category": "exact",
+    "query": "在 FastAPI 中间件里记录接口耗时并写入 X-Process-Time 响应头时，文档推荐用 time.perf_counter() 还是 time.time()？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/middleware.md",
+        "location": "第3节·片段1",
+        "quote": "自定义请求头 `X-Process-Time`",
+        "sha256": "9b9e4ef6516246e7a95bab4f63ca640b99a2bad0d087495b28bfc8d4f2d84f68"
+      }
+    ],
+    "notes": "精确响应头与计时函数"
+  },
+  {
+    "id": "e08",
+    "category": "exact",
+    "query": "FastAPI 使用 OAuth2PasswordBearer 实现的是 OAuth2 的哪种流程和令牌类型？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/security.md",
+        "location": "第7节·片段1",
+        "quote": "使用 **OAuth2** 的 **Password** 流程并配合 **Bearer**",
+        "sha256": "fc95ca16e77e57b731f1e3ae9812776beb091bc3c509e71bab1a7b0afa43cc5d"
+      }
+    ],
+    "notes": "OAuth2PasswordBearer 机制"
+  },
+  {
+    "id": "e09",
+    "category": "exact",
+    "query": "FastAPI 结合 Pydantic 读取 .env 文件（dotenv）并在依赖项中用 @lru_cache 缓存配置有什么好处？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/settings.md",
+        "location": "第17节·片段5",
+        "quote": "`@lru_cache` 是 `functools` 的一部分",
+        "sha256": "b391e5c5470069f1b2dcc41a8d3ba562619c8735c7042c2863a5aeadb82fc331"
+      }
+    ],
+    "notes": "lru_cache 与依赖覆盖"
+  },
+  {
+    "id": "e10",
+    "category": "exact",
+    "query": "使用 FastAPI 的 TestClient 编写测试前需要先安装哪个 HTTP 客户端库？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/testing.md",
+        "location": "第2节·片段1",
+        "quote": "要使用 `TestClient`，先要安装 `httpx`",
+        "sha256": "3468e8a86c53bc84bc1c92dc58f073a08456c3755c8bae4162535ca41a106e86"
+      }
+    ],
+    "notes": "TestClient 依赖 httpx"
+  },
+  {
+    "id": "e11",
+    "category": "exact",
+    "query": "在 FastAPI 的 WebSocket 端点中使用 Depends 等依赖时，发生错误应该抛出 HTTPException 还是 WebSocketException？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/websockets.md",
+        "location": "第7节·片段1",
+        "quote": "而是抛出 `WebSocketException`",
+        "sha256": "b91c57eefa281190056afce3c547341623c561c3e02173dccd1e8bbab980637a"
+      }
+    ],
+    "notes": "WebSocketException 规范"
+  },
+  {
+    "id": "e12",
+    "category": "exact",
+    "query": "FastAPI 通过 Annotated 和 Depends() 定义共享依赖项时，如何减少重复类型声明？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/dependencies.md",
+        "location": "第6节·片段1",
+        "quote": "Annotated[dict, Depends(common_parameters)]",
+        "sha256": "62eff3aee20856d30ba1e37e2dc901a738ba2c116119f79b0ac6988a827cbe7f"
+      }
+    ],
+    "notes": "Annotated 依赖复用"
+  },
+  {
+    "id": "e13",
+    "category": "exact",
+    "query": "观微在 Linux systemd 部署中，ProtectSystem=strict 和专用账户 guanwei 分别起到什么隔离作用？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "guanwei/monitor-service.md",
+        "location": "第3节·片段1",
+        "quote": "`ProtectSystem=strict` 将代码、配置、目标日志",
+        "sha256": "12753ca41871b60ad72a7878d945e03620c41f8bfa9cb26cac5d4b52c5f75b31"
+      }
+    ],
+    "notes": "观微 systemd 安全隔离"
+  },
+  {
+    "id": "e14",
+    "category": "exact",
+    "query": "观微运维手册遇到数据库连接池耗尽时，需要检查哪四项指标？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "guanwei/运维手册.md",
+        "location": "第1节·片段1",
+        "quote": "检查连接池的活跃连接数、空闲连接数、等待线程数和获取连接的耗时",
+        "sha256": "0e7dcaa3c06d22d20b324434437d22228b8c0a21f8be066dcf3be55b70d60184"
+      }
+    ],
+    "notes": "连接池排障四指标"
+  },
+  {
+    "id": "e15",
+    "category": "exact",
+    "query": "观微运维手册中遇到 NXDOMAIN 报错应排查哪三项内容？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "guanwei/运维手册.md",
+        "location": "第3节·片段1",
+        "quote": "遇到 NXDOMAIN，检查主机名、DNS 记录和同机解析结果",
+        "sha256": "2338d0c8df7a035e4c3b2555d16d5f5443bf36f3afcf2c6a116989611b1f776f"
+      }
+    ],
+    "notes": "NXDOMAIN 排查步骤"
+  },
+  {
+    "id": "e16",
+    "category": "exact",
+    "query": "Kubernetes 审计中 --audit-webhook-mode 支持哪两种缓存模式？webhook 和 log 后端的默认批处理行为有何区别？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/audit.md",
+        "location": "第6节·片段1",
+        "quote": "`--audit-webhook-mode` 定义缓存策略",
+        "sha256": "b2617193e216a15bd70ec93d6dc5d6dab1dea2986040a1fcd32c89a17aeafd6c"
+      }
+    ],
+    "notes": "审计 webhook 模式"
+  },
+  {
+    "id": "e17",
+    "category": "exact",
+    "query": "如何在 Pod 的 command 和 args 字段中使用 $(VAR_NAME) 替换语法引用 ConfigMap 定义的环境变量？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/configmap.md",
+        "location": "第17节·片段1",
+        "quote": "你可以使用 `$(VAR_NAME)` Kubernetes 替换语法",
+        "sha256": "a2f8874ccc5f6d0ebc57eb0ce372b8ba4c7ca32ae6a1f6a915e78072adeeeb7e"
+      }
+    ],
+    "notes": "ConfigMap 变量替换语法"
+  },
+  {
+    "id": "e18",
+    "category": "exact",
+    "query": "Kubernetes Pod 规约中引用不存在的 ConfigMap 或主键时，怎样避免 Pod 启动失败？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/configmap.md",
+        "location": "第26节·片段1",
+        "quote": "或者在 Pod 规约中将 ConfigMap 标记为 `optional`",
+        "sha256": "d31f2200488a910b7c5f6c252359cb9335c0a8f58fa91445907e58a8c6051f68"
+      }
+    ],
+    "notes": "ConfigMap optional 标记"
+  },
+  {
+    "id": "e19",
+    "category": "exact",
+    "query": "如何安装 crictl 工具并将其放到系统路径（如 /usr/local/bin/）？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/crictl.md",
+        "location": "第3节·片段1",
+        "quote": "下载一个压缩的 `crictl` 归档文件",
+        "sha256": "30f136dc3e2c460c5320402b5b5a7b936f263d11f3e525396b1af097207989b1"
+      }
+    ],
+    "notes": "crictl 安装方式"
+  },
+  {
+    "id": "e20",
+    "category": "exact",
+    "query": "Kubernetes 的 DaemonSet 面对 node.kubernetes.io/disk-pressure 等污点时的默认容忍行为是什么？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/daemonset.md",
+        "location": "第8节·片段2",
+        "quote": "`node.kubernetes.io/disk-pressure`",
+        "sha256": "8d7e63cb9f5cf53e635ea3d2595edb0cdda8ab70783e91dc9433e4d347db5378"
+      }
+    ],
+    "notes": "DaemonSet 污点容忍"
+  },
+  {
+    "id": "e21",
+    "category": "exact",
+    "query": "排查 Init 容器时，kubectl get pod 显示状态 Init:1/2 代表什么含义？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/debug-init-containers.md",
+        "location": "第3节·片段1",
+        "quote": "状态 `Init:1/2` 表明两个 Init 容器中的一个已经成功完成",
+        "sha256": "c20eecad1d18d5ab1c308423df0ebb5aa012638b4251c5ecec614312b46763f2"
+      }
+    ],
+    "notes": "Init:1/2 状态含义"
+  },
+  {
+    "id": "e22",
+    "category": "exact",
+    "query": "使用 kubectl debug 调试运行中的 Pod 副本时，--share-processes 参数有什么作用？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/debug-running-pod.md",
+        "location": "第10节·片段3",
+        "quote": "参阅在 Pod 中的容器之间共享进程命名空间获取更多信息",
+        "sha256": "b77117f62c43b5c3df95288800c06c6f621a232b52b282a5ec78a27cbf8dbfce"
+      }
+    ],
+    "notes": "kubectl debug --share-processes"
+  },
+  {
+    "id": "e23",
+    "category": "exact",
+    "query": "调试 StatefulSet 时如何用标签 app.kubernetes.io/name=MyApp 过滤列出对应的 Pod？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/debug-statefulset.md",
+        "location": "第3节·片段1",
+        "quote": "kubectl get pods -l app.kubernetes.io/name=MyApp",
+        "sha256": "ddf0f1a994364d439d323aa89198ed762132ec83b26d0280c63aa39c9b286a83"
+      }
+    ],
+    "notes": "StatefulSet Pod 标签过滤"
+  },
+  {
+    "id": "e24",
+    "category": "exact",
+    "query": "Deployment 的 .spec.paused 字段设为 true 后，修改 PodTemplateSpec 会发生什么？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/deployment.md",
+        "location": "第33节·片段1",
+        "quote": "`.spec.paused` 是用于暂停和恢复 Deployment 的可选布尔字段",
+        "sha256": "9b1185566aacdaaa160e1fdca919f160dd67bb35a64a3201220e0f9b4bfc901c"
+      }
+    ],
+    "notes": "Deployment paused 语义"
+  },
+  {
+    "id": "e25",
+    "category": "exact",
+    "query": "如何用 kubectl get pod 的 go-template 提取 .status.containerStatuses 中的终止消息？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/determine-reason-pod-failure.md",
+        "location": "第2节·片段3",
+        "quote": "kubectl get pod termination-demo -o go-template=",
+        "sha256": "e1eb6926ae13d9b79a7be2bdcb21035e2f5427c2faeefd8e326a196abedcf919"
+      }
+    ],
+    "notes": "提取容器终止消息命令"
+  },
+  {
+    "id": "e26",
+    "category": "exact",
+    "query": "如何通过编辑 kube-system 下的 coredns ConfigMap 开启 Corefile 的 log 插件来排查 DNS 请求？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/dns-debugging-resolution.md",
+        "location": "第9节·片段1",
+        "quote": "kubectl -n kube-system edit configmap coredns",
+        "sha256": "72a5a360333e7f825c7540cbd44f52411b4bab207631bff3dd3366b7a2bd0781"
+      }
+    ],
+    "notes": "CoreDNS log 插件排查"
+  },
+  {
+    "id": "e27",
+    "category": "exact",
+    "query": "Ubuntu 上 systemd-resolved 导致 CoreDNS 转发环路时，应配置 kubelet 的哪个标志来解决？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/dns-debugging-resolution.md",
+        "location": "第12节·片段1",
+        "quote": "用一个存根文件（Stub File）来覆盖 `/etc/resolv.conf` 内容",
+        "sha256": "e3c328cf7ca09542664b28408b6a9912e6c3b2c97bd7a6747ff16ca33ba9e121"
+      }
+    ],
+    "notes": "systemd-resolved 转发环修复"
+  },
+  {
+    "id": "e28",
+    "category": "exact",
+    "query": "Kubernetes IngressClass 的 .spec.parameters.scope 参数默认作用域是什么？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/ingress.md",
+        "location": "第14节·片段1",
+        "quote": "IngressClass 参数的默认作用域是集群范围",
+        "sha256": "8f743b76ea33d8c6f5415e989f67088ce570442061402bd7d6cf0ed1347bcfca"
+      }
+    ],
+    "notes": "IngressClass 参数作用域"
+  },
+  {
+    "id": "e29",
+    "category": "exact",
+    "query": "无法 SSH 登录节点时，如何用 kubectl debug node 调试节点并查看 /host/var/log/ 下的 kubelet 与 containerd 日志？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/kubectl-node-debug.md",
+        "location": "第3节·片段3",
+        "quote": "在节点上运行的 `containerd",
+        "sha256": "3c06b058b5546178a683677ec1ec653bd92a57d3553c93c21767860936420523"
+      }
+    ],
+    "notes": "kubectl debug node 宿主机日志路径"
+  },
+  {
+    "id": "e30",
+    "category": "exact",
+    "query": "Kubernetes 容器生命周期钩子 postStart 和 preStop 分别在什么时机触发？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/lifecycle-hooks.md",
+        "location": "第1节·片段1",
+        "quote": "Kubernetes 支持 postStart 和 preStop 事件",
+        "sha256": "97402bd1c8536a8bae2087fd09efe67887536bde87af74bc4820f8cc5594387f"
+      }
+    ],
+    "notes": "postStart 与 preStop 时机"
+  },
+  {
+    "id": "e31",
+    "category": "exact",
+    "query": "Kubernetes 节点体面关闭中，为什么 Debian 的 unattended-upgrades 默认配置会和 kubelet 冲突？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/node-shutdown.md",
+        "location": "第1节·片段1",
+        "quote": "Debian 的 `unattended-upgrades` 软件包在其默认配置下会与节点体面关闭功能冲突",
+        "sha256": "4c3dd284689e02ef0ae527203ece0547d87b2b4ce61a70258a25328bc117a4c3"
+      }
+    ],
+    "notes": "unattended-upgrades 冲突"
+  },
+  {
+    "id": "e32",
+    "category": "exact",
+    "query": "在 Kubernetes HTTP 探针中启用 HTTP/2 明文（h2c）需要指定什么 protocol 值以及启用哪个特性门控？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/probes.md",
+        "location": "第4节·片段1",
+        "quote": "在 `kube-apiserver` 和 `kubelet` 上同时启用 `H2CContainerProbe`",
+        "sha256": "46a3746b8f538fc2d36a3b701f33214660f14bf4bc79f488df44ea673a97ad08"
+      }
+    ],
+    "notes": "HTTP/2 h2c 探针配置"
+  },
+  {
+    "id": "e33",
+    "category": "exact",
+    "query": "Kubernetes Pod 触发就地重启 RestartAllContainers 动作时，terminationGracePeriodSeconds 和 preStop 会执行吗？哪些资源会被保留？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/pod-lifecycle.md",
+        "location": "第19节·片段1",
+        "quote": "当触发 `RestartAllContainers` 动作时，kubelet 执行以下步骤",
+        "sha256": "931e4b74a808329bd3fde20c4a250a3a39da8c31892c38d3f16820e271308df6"
+      }
+    ],
+    "notes": "RestartAllContainers 行为"
+  },
+  {
+    "id": "e34",
+    "category": "exact",
+    "query": "kube-proxy 处于 iptables 模式和 nftables 模式时，type: NodePort Service 默认绑定哪些节点 IP？如何用 --nodeport-addresses 调整？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/service.md",
+        "location": "第20节·片段1",
+        "quote": "当 kube-proxy 处于 `iptables` 模式时",
+        "sha256": "65b1fce67e9fe56a9e70deade76542153fd85bb8744463dd369fb02e135aec54"
+      }
+    ],
+    "notes": "NodePort IP 绑定模式"
+  },
+  {
+    "id": "e35",
+    "category": "exact",
+    "query": "StatefulSet 的更新策略中，RollingUpdate 和 Recreate 有什么区别？使用 Recreate 需要启用什么特性门控？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/statefulset.md",
+        "location": "第19节·片段2",
+        "quote": "使用此策略需要启用 `StatefulSetRecreateStrategy`",
+        "sha256": "3fcaaccc49a464cd27cab2dd1ed96ca27e0070dbe3e0405b731cd7b42c246935"
+      }
+    ],
+    "notes": "StatefulSet 更新策略"
+  },
+  {
+    "id": "e36",
+    "category": "exact",
+    "query": "Kubernetes 系统日志查询接口支持哪些参数（如 boot 和 pattern）？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/system-logs.md",
+        "location": "第9节·片段5",
+        "quote": "`pattern` 通过提供的兼容 PERL 的正则表达式来过滤日志条目",
+        "sha256": "cc7fb69b873b79db9d6460a9e57be34df1d2774c4a882d6d3f263b78f02a775f"
+      }
+    ],
+    "notes": "系统日志查询选项"
+  },
+  {
+    "id": "e37",
+    "category": "exact",
+    "query": "systemctl 如何列出系统中失败的单元（failed units）？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "tldr/systemctl.md",
+        "location": "第1节·片段1",
+        "quote": "列出失败的单元：\n\n`systemctl --failed`",
+        "sha256": "0abddebe27483be558eacabec1fb853f36acf97619225d41ffb4e70dae5815e7"
+      }
+    ],
+    "notes": "systemctl --failed"
+  },
+  {
+    "id": "e38",
+    "category": "exact",
+    "query": "dmesg 如何只显示严重错误（err）级别的消息？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "tldr/dmesg.md",
+        "location": "第1节·片段1",
+        "quote": "只显示严重错误级别的消息",
+        "sha256": "904494d16dc40cb94ffe68a06bf5d45389a3e610c116d4b1b604b408686384fc"
+      }
+    ],
+    "notes": "dmesg -l err"
+  },
+  {
+    "id": "e39",
+    "category": "exact",
+    "query": "tcpdump 如何列出所有可用网络接口并捕获指定接口的流量？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "tldr/tcpdump.md",
+        "location": "第1节·片段1",
+        "quote": "列出所有可用的网络接口：\n\n`tcpdump {{[-D|--list-interfaces]}}`",
+        "sha256": "c267d356ec60698549d8323ad8e659ba2982d62652d16f180eff5c107c5f2b0b"
+      }
+    ],
+    "notes": "tcpdump -D 与 -i"
+  },
+  {
+    "id": "e40",
+    "category": "exact",
+    "query": "lsof 如何查找占用了指定本地网络端口的进程，以及如何只输出 PID？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "tldr/lsof.md",
+        "location": "第1节·片段1",
+        "quote": "查找打开了本地互联网端口的进程",
+        "sha256": "75b3d41e76734b80a73f4af5f9b8a907328c832b406f90285b3ffa6f2ef6ae41"
+      }
+    ],
+    "notes": "lsof -i 与 -t"
+  },
+  {
+    "id": "s01",
+    "category": "semantic",
+    "query": "FastAPI 项目里想接入不是专门为它写的第三方 ASGI 中间件，文档说明这类中间件需要符合什么条件和结构？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/advanced-middleware.md",
+        "location": "第2节·片段1",
+        "quote": "只要遵循 ASGI 规范即可",
+        "sha256": "22e75203fe39aa594d3521f467162dc0811fed4f3c779d387720b9dab5826897"
+      }
+    ],
+    "notes": "ASGI 中间件通用性"
+  },
+  {
+    "id": "s02",
+    "category": "semantic",
+    "query": "用 FastAPI 写自动化测试时，如果被测接口连了异步数据库，为什么需要专门写异步测试而不能只用同步 TestClient？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/async-tests.md",
+        "location": "第1节·片段1",
+        "quote": "当您需要异步查询数据库的时候",
+        "sha256": "118e7943da78c1da3248260acc4e33d5daac599b1d2f1ae63f1faa8fae32f279"
+      }
+    ],
+    "notes": "异步测试适用场景"
+  },
+  {
+    "id": "s03",
+    "category": "semantic",
+    "query": "在 FastAPI 的依赖链里，如果同时混用了 async def 异步函数和普通同步 def 函数，普通函数会怎么执行而不阻塞？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/async.md",
+        "location": "第20节·片段1",
+        "quote": "这些通过 `def` 声明的函数将会在外部线程中调用",
+        "sha256": "4c324d1f26c2ba8813521d49d401a243028367fa9779c947feeb63cb074b65f9"
+      }
+    ],
+    "notes": "同步子依赖线程池机制"
+  },
+  {
+    "id": "s04",
+    "category": "semantic",
+    "query": "用户请求里包含发邮件或者耗时文件处理，不想让前端一直干等，FastAPI 建议返回什么状态并如何异步收尾？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/background-tasks.md",
+        "location": "第1节·片段1",
+        "quote": "你可以返回一个\"Accepted\"(HTTP 202)响应并在后台处理它",
+        "sha256": "4045ca8fea63ffc898a6b696878ac8176e64bd6dc251d99d832934fa85d6d284"
+      }
+    ],
+    "notes": "后台任务适用场景"
+  },
+  {
+    "id": "s05",
+    "category": "semantic",
+    "query": "FastAPI 服务上线后请求量很大，单进程扛不住或者想利用多核 CPU，部署文档里对进程复制和工作进程是怎么说明的？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/server-workers.md",
+        "location": "第3节·片段1",
+        "quote": "如何使用多个**工作进程（workers）**来让应用程序的执行**并行化**",
+        "sha256": "29f7c7973a74f682360f82a4679585d7e7cc842e06ba97b5c7cb869bdecfe154"
+      }
+    ],
+    "notes": "多工作进程并行概念"
+  },
+  {
+    "id": "s06",
+    "category": "semantic",
+    "query": "FastAPI 服务跑在高负载下 CPU 一直满载且怕流量突然暴涨，部署文档建议把服务器资源利用率目标控制在什么范围？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/concepts.md",
+        "location": "第27节·片段2",
+        "quote": "资源利用率**在 50% 到 90%** 之间",
+        "sha256": "6ff24486da61c2c69902acdefcb512eef436d76d80f9a9a2eb47f116405a6107"
+      }
+    ],
+    "notes": "资源利用率建议区间"
+  },
+  {
+    "id": "s07",
+    "category": "semantic",
+    "query": "浏览器前端调接口遇到跨域限制，为什么 localhost 上换个端口或者把 http 换成 https 就被当成不同来源？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/cors.md",
+        "location": "第2节·片段1",
+        "quote": "即使它们都在 `localhost` 中，但是它们使用不同的协议或者端口",
+        "sha256": "e14df484102c18205a5ba4e212b790b54e362f27f88e71de06997e5b5a20a541"
+      }
+    ],
+    "notes": "同源定义三要素"
+  },
+  {
+    "id": "s08",
+    "category": "semantic",
+    "query": "FastAPI 服务想要在接收请求之前先初始化全局连接，并在程序退出前统一清理，文档把这类钩子称为什么、执行几次？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/events.md",
+        "location": "第1节·片段1",
+        "quote": "覆盖了整个应用程序的**生命周期**",
+        "sha256": "e46f9864782ed9bcbdf6b9648bd8d2ca06890fa6ab017878cf4c93be54746ebd"
+      }
+    ],
+    "notes": "生命周期事件概念"
+  },
+  {
+    "id": "s09",
+    "category": "semantic",
+    "query": "接口遇到客户端没权限或者查不到目标记录时，FastAPI 建议返回哪个范围的 HTTP 状态码来区分正常成功？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/handling-errors.md",
+        "location": "第1节·片段1",
+        "quote": "通常要返回 **400** 范围内（400 至 499）的 **HTTP 状态码**",
+        "sha256": "16cf4f88af14be97fc3bf4101c395163c397b0cd1ba25ddefc1115438eb6c6fb"
+      }
+    ],
+    "notes": "4xx 客户端错误语义"
+  },
+  {
+    "id": "s10",
+    "category": "semantic",
+    "query": "想在 FastAPI 每个接口进出前后统一插一段拦截逻辑，对请求和响应都做处理，应该用什么机制？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/middleware.md",
+        "location": "第1节·片段1",
+        "quote": "它会在每个特定的*路径操作*处理每个**请求**之前运行",
+        "sha256": "bfaafc35246b21de8e1e32b18960281acc91990cef7ecf164542411063f1b8ef"
+      }
+    ],
+    "notes": "中间件拦截机制"
+  },
+  {
+    "id": "s11",
+    "category": "semantic",
+    "query": "不想把数据库密码和 API 密钥硬编码写死在 Python 源码里，FastAPI 推荐用什么操作系统机制来传可变和敏感配置？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/settings.md",
+        "location": "第1节·片段1",
+        "quote": "是存在于 Python 代码之外、操作系统中的值",
+        "sha256": "b4839ada6003f1c10b2c16810c28fee2333c61dda1ec0d2c71e391135f5a6640"
+      }
+    ],
+    "notes": "环境变量配置原则"
+  },
+  {
+    "id": "s12",
+    "category": "semantic",
+    "query": "FastAPI 容器镜像打好之后，除了单机跑 Docker Compose，官方还列举了哪些集群或云部署方式？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "fastapi/docker.md",
+        "location": "第35节·片段1",
+        "quote": "在单台服务器上使用 **Docker Compose**",
+        "sha256": "14e7366034e137cf02f705dc2003ce88c463e9d35558cfbff6ba53cea201f7af"
+      }
+    ],
+    "notes": "容器镜像部署方式"
+  },
+  {
+    "id": "s13",
+    "category": "semantic",
+    "query": "想在 Kubernetes 集群里给容器配置内存限制时，为什么建议把内存上限设得比初始申请值略大一些？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/assign-memory-resource.md",
+        "location": "第9节·片段1",
+        "quote": "通过让内存限制大于内存请求，你可以完成两件事",
+        "sha256": "12c4ecf10d0b776d9adddeecd7d9142a58e492022d3a857add0caed4f9273685"
+      }
+    ],
+    "notes": "内存突发与合理封顶"
+  },
+  {
+    "id": "s14",
+    "category": "semantic",
+    "query": "在 Kubernetes 里申请的 CPU 额度超过了单台宿主机能提供的总量，这个 Pod 创建后会一直卡在什么状态？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/assign-cpu-resource.md",
+        "location": "第6节·片段2",
+        "quote": "并且 Pod 将无限期地处于 Pending 状态",
+        "sha256": "ad88713dc920e786f1f153c36806813ad0b4238c39039d6733d020ee284b5362"
+      }
+    ],
+    "notes": "CPU 不足导致 Pending"
+  },
+  {
+    "id": "s15",
+    "category": "semantic",
+    "query": "Kubernetes 的安全审计记录最初是在哪个控制面核心组件里生成的？主要用来回答哪些追责问题？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/audit.md",
+        "location": "第1节·片段1",
+        "quote": "功能提供了与安全相关的、按时间顺序排列的记录集",
+        "sha256": "6a43c91590139c5aa9acb41a7346fb8add84daf67cf96845d315b67b8707cdce"
+      }
+    ],
+    "notes": "审计起源与核心问题"
+  },
+  {
+    "id": "s16",
+    "category": "semantic",
+    "query": "如果 Kubernetes API 服务器每秒进 100 个请求且在响应开始和完成两个阶段都记审计，文档是怎么估算审计事件速率和缓冲区大小的？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/audit.md",
+        "location": "第7节·片段1",
+        "quote": "应该考虑每秒生成约 200 个审计事件",
+        "sha256": "383ec9ae9e4cdabb022b9bbf3b96c2fd8aa41fb88921ffb052dd9bc0de21cb26"
+      }
+    ],
+    "notes": "审计参数容量估算"
+  },
+  {
+    "id": "s17",
+    "category": "semantic",
+    "query": "为什么推荐用 Kubernetes ConfigMap 把配置文件从容器镜像里拆出来？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/configmap.md",
+        "location": "第1节·片段1",
+        "quote": "允许你将配置清单与镜像内容分离，以保持容器化的应用程序的可移植性",
+        "sha256": "fb0baa3556bb3d031bf9ebd53a2f0f52793c955fd43f2c01359d3cce95b2f2a1"
+      }
+    ],
+    "notes": "ConfigMap 解耦价值"
+  },
+  {
+    "id": "s18",
+    "category": "semantic",
+    "query": "需要在 Kubernetes 集群每台机器上都跑一个日志采集或监控代理，并且新加节点自动补上，应该选哪种控制器？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/daemonset.md",
+        "location": "第1节·片段1",
+        "quote": "确保全部（或者某些）节点上运行一个 Pod 的副本",
+        "sha256": "82de11dbe3dde484edc60ea79e9b3800120a7852e55c0a9b5a500e8331b7e828"
+      }
+    ],
+    "notes": "DaemonSet 典型场景"
+  },
+  {
+    "id": "s19",
+    "category": "semantic",
+    "query": "无状态的前端 Web 服务在 Kubernetes 上为什么更适合用 Deployment 而不是 DaemonSet？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/daemonset.md",
+        "location": "第14节·片段1",
+        "quote": "建议为无状态的服务使用 Deployment，比如前端服务",
+        "sha256": "da14fbab6122816bb933d0db0272fd4e332fa71d6c2a0eb1f0636ecf58652790"
+      }
+    ],
+    "notes": "Deployment 与 DaemonSet 选型"
+  },
+  {
+    "id": "s20",
+    "category": "semantic",
+    "query": "Kubernetes 排查异常 Pod 时，第一步应该先运行哪条命令看当前状态和最近事件？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/debug-pods.md",
+        "location": "第3节·片段1",
+        "quote": "调试 Pod 的第一步是查看 Pod 信息",
+        "sha256": "351415ed6a1b6a820e62c87b852100aedb53056580ce8cafc438f9226d2a134d"
+      }
+    ],
+    "notes": "Pod 调试第一步"
+  },
+  {
+    "id": "s21",
+    "category": "semantic",
+    "query": "Kubernetes 里的 Pod 明明已经处于 Running 状态却没按预期跑命令，文档举例是因为 YAML 里的什么低级失误被创建时静默忽略了？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/debug-pods.md",
+        "location": "第8节·片段1",
+        "quote": "如果你误将 `command` 写成 `commnd`",
+        "sha256": "2c908a0bd14ae4539f3d1444f9eca4b29e99decaf696c4fbca82a8320725ac50"
+      }
+    ],
+    "notes": "Running 但未正常工作的字段拼写原因"
+  },
+  {
+    "id": "s22",
+    "category": "semantic",
+    "query": "在 Kubernetes 里通过 Service 访问后端 Pod 没有任何响应，怀疑配置不匹配时，应该怎样导出 Service 的详细定义进行核对？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/debug-service.md",
+        "location": "第9节·片段1",
+        "quote": "kubectl get service hostnames -o json",
+        "sha256": "23e3ec721158639c5245938d170e6113c703f8eca3727199cae14a370721267e"
+      }
+    ],
+    "notes": "核对 Service 配置"
+  },
+  {
+    "id": "s23",
+    "category": "semantic",
+    "query": "Kubernetes 里已经部署了 Deployment 来管理副本，文档提醒用户不要手动去直接管理它底下的什么对象？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/deployment.md",
+        "location": "第1节·片段1",
+        "quote": "不要管理 Deployment 所拥有的 ReplicaSet",
+        "sha256": "ae06ff9c52d66ff99d3307a0f5255361e7feb85e57a398c56971df7f878a2957"
+      }
+    ],
+    "notes": "Deployment 声明式管理边界"
+  },
+  {
+    "id": "s24",
+    "category": "semantic",
+    "query": "容器异常挂掉后，除了查普通标准输出日志，Kubernetes 还提供什么机制专门把致命故障原因写出来供监控和仪表板展示？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/determine-reason-pod-failure.md",
+        "location": "第1节·片段1",
+        "quote": "终止消息为容器提供了一种方法，可以将有关致命事件的信息写入某个位置",
+        "sha256": "46a529f329a698fcf5b98e9f75b02e199d568a66dcb8a4d482547379441ae206"
+      }
+    ],
+    "notes": "容器终止消息用途"
+  },
+  {
+    "id": "s25",
+    "category": "semantic",
+    "query": "Kubernetes 官方现在对 Ingress API 的演进态度是什么？推荐新项目改用什么替代方案？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/ingress.md",
+        "location": "第1节·片段1",
+        "quote": "Kubernetes 项目推荐使用 Gateway 而不是",
+        "sha256": "618d454ce190056c4613d53ea13eb03228eb85451404fdeae8621226aad5c437"
+      }
+    ],
+    "notes": "Ingress 冻结与 Gateway 推荐"
+  },
+  {
+    "id": "s26",
+    "category": "semantic",
+    "query": "在 Kubernetes Ingress 上配置 HTTPS 加密通道时，引用的 TLS Secret 必须包含哪两个键值以及证书 CN 要求？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/ingress.md",
+        "location": "第20节·片段2",
+        "quote": "在 Ingress 中引用此 Secret 将会告诉 Ingress 控制器使用 TLS 加密",
+        "sha256": "ca89ef8f3460c810e8f6fdff130104c04c43629353b1c4e60b4835f0982e2360"
+      }
+    ],
+    "notes": "Ingress TLS Secret 要求"
+  },
+  {
+    "id": "s27",
+    "category": "semantic",
+    "query": "容器挂了或者节点宕机后仍想查历史应用日志，Kubernetes 为什么说容器运行时原生日志不够，集群级日志应该满足什么特性？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/logging.md",
+        "location": "第1节·片段1",
+        "quote": "日志应该具有独立的存储，并且其生命周期与节点、Pod 或容器的生命周期相独立",
+        "sha256": "e790c1f60c7c11c8577177c82431552b6702c85006d815f4d2cdc4c42c499bce"
+      }
+    ],
+    "notes": "集群独立日志生命周期"
+  },
+  {
+    "id": "s28",
+    "category": "semantic",
+    "query": "应用只会把日志写进单个文件而不能自动轮转，Kubernetes 日志文档更推荐把目标路径设成什么，把轮转交给谁？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/logging.md",
+        "location": "第11节·片段5",
+        "quote": "将日志的轮换和保留策略交给 kubelet",
+        "sha256": "03fb3209acc24a7ce72d11e76d9f5715eb4bed38f31f2100a0e4beedf8b58956"
+      }
+    ],
+    "notes": "推荐 stdout 交给 kubelet 轮转"
+  },
+  {
+    "id": "s29",
+    "category": "semantic",
+    "query": "想在 Kubernetes 节点上自动监测宿主机异常并把故障转成节点 Condition 和 Event 上报给 API Server，应该部署什么守护组件？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/monitor-node-health.md",
+        "location": "第1节·片段1",
+        "quote": "是一个守护程序，用于监视和报告节点的健康状况",
+        "sha256": "f79f589b4dd064dbad6dc962a51688923a01a24d1af6cf52824c9c31087368b4"
+      }
+    ],
+    "notes": "Node Problem Detector 作用"
+  },
+  {
+    "id": "s30",
+    "category": "semantic",
+    "query": "在 Kubernetes 名字空间里配了一条默认拒绝所有 Pod 出站流量的网络策略后，为什么会导致域名解析失败？该怎么补救？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/network-policies.md",
+        "location": "第9节·片段1",
+        "quote": "默认的拒绝所有出站流量策略也会阻止 DNS 流量",
+        "sha256": "c317b5426afedbe474f481091d0cd2b583f19865b8dfcf1f509bf59b8e40c7f3"
+      }
+    ],
+    "notes": "默认拒绝出站阻断 DNS"
+  },
+  {
+    "id": "s31",
+    "category": "semantic",
+    "query": "Kubernetes 节点不健康且 Pod 超过 6 分钟仍删不掉时，强制解除存储卷挂接会带来什么规范风险？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/node-shutdown.md",
+        "location": "第7节·片段1",
+        "quote": "当 Pod 未能在 6 分钟内删除成功，如果节点当时不健康",
+        "sha256": "e55a867f5ea535906c61e0bec273137236ecee1b04ecf23d8168974ef74aa4a2"
+      }
+    ],
+    "notes": "存储超时强制解除挂接"
+  },
+  {
+    "id": "s32",
+    "category": "semantic",
+    "query": "Kubernetes 里的可观测性通常由哪三大核心信号支柱组成？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/observability.md",
+        "location": "第1节·片段1",
+        "quote": "通常被称为可观测性的三大支柱",
+        "sha256": "29b5751df80f82f54b07935c3e86a3d04e7923487354335b3de65f5d8d5dc48d"
+      }
+    ],
+    "notes": "可观测性三支柱"
+  },
+  {
+    "id": "s33",
+    "category": "semantic",
+    "query": "Kubernetes 可观测性文档里列举了哪些常见的开源日志收集与检索工具（如 Fluent Bit 和 Loki）？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/observability.md",
+        "location": "第8节·片段1",
+        "quote": "Fluent Bit 以低资源占用收集并转发容器和节点日志",
+        "sha256": "0c0f28deecfba1f2eac9e79b94377e617b465f5901571ba12d10d36732e36b04"
+      }
+    ],
+    "notes": "K8s 常见日志工具"
+  },
+  {
+    "id": "s34",
+    "category": "semantic",
+    "query": "Kubernetes 的持久卷子系统（PV/PVC）为什么要把存储的制备细节和使用方式抽象分开？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/persistent-volumes.md",
+        "location": "第2节·片段1",
+        "quote": "将存储如何制备的细节从其如何被使用中抽象出来",
+        "sha256": "a121d1930e4146d707f6c7874ca6c0982dde402e739adc0452dc02e2ac205155"
+      }
+    ],
+    "notes": "PV/PVC 解耦目的"
+  },
+  {
+    "id": "s35",
+    "category": "semantic",
+    "query": "应用刚启动时需要加载大量缓存数据，暂时不能接业务流量但又不想被 Kubernetes 杀掉重启，应该配哪种探针？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/probes.md",
+        "location": "第10节·片段1",
+        "quote": "既不想杀死应用，也不想给它发送请求",
+        "sha256": "f83cd0c3357f509449b1a8ca503c28e0155abf67bb3e0c4628592ef352506832"
+      }
+    ],
+    "notes": "就绪探针 vs 存活探针"
+  },
+  {
+    "id": "s36",
+    "category": "semantic",
+    "query": "为了防止节点上某个容器越权读取其他业务的 Kubernetes Secret，文档对命名空间隔离和 privileged 容器有什么安全提醒？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/secret.md",
+        "location": "第33节·片段1",
+        "quote": "在一个节点上以 `privileged: true` 运行的所有容器可以访问该节点上使用的所有 Secret",
+        "sha256": "5cb6bda6826a3760c9f6cabea518a88c8218c346dcd965fd7d979039a639a867"
+      }
+    ],
+    "notes": "Secret 最小特权安全提醒"
+  },
+  {
+    "id": "s37",
+    "category": "semantic",
+    "query": "哪些场景下在 Kubernetes 上必须使用 StatefulSet 而不是普通无状态 Deployment？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/statefulset.md",
+        "location": "第2节·片段1",
+        "quote": "稳定的、唯一的网络标识符",
+        "sha256": "f7667b1ce69569863422d0908973d47b7d3458601108a09882d753be71509ab1"
+      }
+    ],
+    "notes": "StatefulSet 四大适用特征"
+  },
+  {
+    "id": "s38",
+    "category": "semantic",
+    "query": "手动用 kubectl scale 扩缩了 StatefulSet 副本数之后，再执行 kubectl apply 原先的 YAML 清单会发生什么？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "kubernetes/statefulset.md",
+        "location": "第35节·片段1",
+        "quote": "应用该清单的操作会覆盖你之前所做的手动扩缩",
+        "sha256": "89b908487db26d7e7fcaa8c82867b9a3763236c96d41dba229c569bab94286b5"
+      }
+    ],
+    "notes": "手动扩缩被清单覆盖"
+  },
+  {
+    "id": "s39",
+    "category": "semantic",
+    "query": "在 Linux 终端里想定位到底是哪次 Git 历史提交引入了 Bug，用哪条命令可以自动二分跳转排查？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "tldr/git-bisect.md",
+        "location": "第1节·片段1",
+        "quote": "使用二分查找定位引入错误的提交",
+        "sha256": "44c39618c200957dc19bce239e2a9161da27e342b45e4f39f98ebd6607ac8a46"
+      }
+    ],
+    "notes": "git bisect 二分排查"
+  },
+  {
+    "id": "s40",
+    "category": "semantic",
+    "query": "在 Linux 里给失控进程发信号终止它时，有哪两个信号是进程绝对无法拦截处理的？默认发的是哪个信号？",
+    "answerable": true,
+    "gold_sources": [
+      {
+        "source": "tldr/kill.md",
+        "location": "第1节·片段1",
+        "quote": "除了 `SIGKILL` 和 `SIGSTOP`，所有信号都可以被进程拦截",
+        "sha256": "491aa6a8b59d56063a88bfd44d6b1cc89c4144b81eddfd58441c96abbaca69f1"
+      }
+    ],
+    "notes": "kill 默认信号与不可拦截信号"
+  },
+  {
+    "id": "o01",
+    "category": "out_of_scope",
+    "query": "在 Kubernetes 集群中使用 Cilium eBPF 替代 kube-proxy 时，kubeProxyReplacement 参数应该设为 strict 还是 true？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "cilium",
+      "kubeproxyreplacement"
+    ],
+    "near_terms": [
+      "kube-proxy",
+      "kubernetes"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o02",
+    "category": "out_of_scope",
+    "query": "Istio 服务网格里的 VirtualService 配置金丝雀发布时，subset 权重总和超过 100 会怎么报错？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "istio",
+      "virtualservice"
+    ],
+    "near_terms": [
+      "service",
+      "kubernetes"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o03",
+    "category": "out_of_scope",
+    "query": "使用 ArgoCD 的 ApplicationSet 控制器自动同步多个 Kubernetes 集群时，syncPolicy 里的 prune 参数默认开启吗？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "argocd",
+      "applicationset"
+    ],
+    "near_terms": [
+      "kubernetes",
+      "deployment"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o04",
+    "category": "out_of_scope",
+    "query": "Helm Chart 模板里使用 helm upgrade --atomic 失败回滚时，默认超时时间是多少秒？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "--atomic"
+    ],
+    "near_terms": [
+      "kubernetes",
+      "deployment"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o05",
+    "category": "out_of_scope",
+    "query": "Prometheus 告警规则里使用 PromQL 的 rate() 和 irate() 计算 Kubernetes Pod CPU 抖动有什么区别？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "promql",
+      "irate"
+    ],
+    "near_terms": [
+      "prometheus",
+      "pod"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o06",
+    "category": "out_of_scope",
+    "query": "Redis Cluster 模式下为什么固定划分 16384 个哈希槽而不是 65536 个？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "16384",
+      "哈希槽"
+    ],
+    "near_terms": [
+      "cluster",
+      "内存"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o07",
+    "category": "out_of_scope",
+    "query": "Redis 持久化同时开启 RDB 和 AOF 时，aof-use-rdb-preamble 参数的作用是什么？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "aof-use-rdb-preamble"
+    ],
+    "near_terms": [
+      "持久化",
+      "内存"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o08",
+    "category": "out_of_scope",
+    "query": "PostgreSQL 出现表膨胀时，autovacuum_naptime 和 autovacuum_vacuum_scale_factor 默认值分别是多少？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "autovacuum_naptime",
+      "autovacuum_vacuum_scale_factor"
+    ],
+    "near_terms": [
+      "数据库",
+      "日志"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o09",
+    "category": "out_of_scope",
+    "query": "MySQL InnoDB 存储引擎的 innodb_buffer_pool_size 应该配置为宿主机物理内存的多少比例？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "innodb_buffer_pool_size"
+    ],
+    "near_terms": [
+      "内存",
+      "数据库"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o10",
+    "category": "out_of_scope",
+    "query": "Nginx 反向代理上游服务时，keepalive_timeout 和 proxy_read_timeout 的默认值分别是多少秒？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "keepalive_timeout",
+      "proxy_read_timeout"
+    ],
+    "near_terms": [
+      "nginx",
+      "代理"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o11",
+    "category": "out_of_scope",
+    "query": "Nginx 遇到 504 Gateway Timeout 时，fastcgi_read_timeout 参数该如何调优？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "fastcgi_read_timeout"
+    ],
+    "near_terms": [
+      "nginx",
+      "http"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o12",
+    "category": "out_of_scope",
+    "query": "Kafka 消费者组发生 Rebalance 时，CooperativeStickyAssignor 相比 RangeAssignor 有什么优势？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "cooperativestickyassignor",
+      "kafka"
+    ],
+    "near_terms": [
+      "集群",
+      "节点"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o13",
+    "category": "out_of_scope",
+    "query": "Elasticsearch 集群索引分片处于 UNASSIGNED 状态时，cluster.routing.allocation.enable 怎么调整？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "unassigned",
+      "cluster.routing.allocation"
+    ],
+    "near_terms": [
+      "elasticsearch",
+      "日志"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o14",
+    "category": "out_of_scope",
+    "query": "使用 Celery Beat 配合 FastAPI 执行分布式定时任务时，CELERY_TASK_ACKS_LATE 应该设为 True 吗？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "celery_task_acks_late"
+    ],
+    "near_terms": [
+      "fastapi",
+      "后台任务"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o15",
+    "category": "out_of_scope",
+    "query": "SQLAlchemy 2.0 配合 FastAPI 异步接口时，pool_pre_ping 和 pool_recycle 参数如何避免 MySQL 断连？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "pool_pre_ping",
+      "pool_recycle"
+    ],
+    "near_terms": [
+      "fastapi",
+      "连接池"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o16",
+    "category": "out_of_scope",
+    "query": "Gunicorn 启动 UvicornWorker 时，--max-requests-jitter 参数如何防止所有工作进程同时重启？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "--max-requests-jitter"
+    ],
+    "near_terms": [
+      "uvicorn",
+      "工作进程"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o17",
+    "category": "out_of_scope",
+    "query": "Docker Compose 文件中 deploy.restart_policy 的 window 和 max_attempts 在非 Swarm 模式下生效吗？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "restart_policy",
+      "max_attempts"
+    ],
+    "near_terms": [
+      "docker",
+      "容器"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o18",
+    "category": "out_of_scope",
+    "query": "Linux 内核参数 net.ipv4.tcp_tw_reuse 和 net.core.somaxconn 在高并发 Web 服务中推荐调成多少？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "tcp_tw_reuse",
+      "somaxconn"
+    ],
+    "near_terms": [
+      "linux",
+      "tcp"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o19",
+    "category": "out_of_scope",
+    "query": "排查 Linux 磁盘 IO 瓶颈时，fio 压测工具的 --iodepth 和 --ioengine=libaio 该怎么设置？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "libaio",
+      "--iodepth"
+    ],
+    "near_terms": [
+      "linux",
+      "磁盘"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o20",
+    "category": "out_of_scope",
+    "query": "使用 Envoy 代理做 gRPC 负载均衡时，circuit_breakers 里的 max_pending_requests 默认限制是多少？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "envoy",
+      "max_pending_requests"
+    ],
+    "near_terms": [
+      "代理",
+      "负载均衡"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o21",
+    "category": "out_of_scope",
+    "query": "OpenTelemetry Collector 的 batch processor 中 send_batch_max_size 设为 0 表示不限制吗？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "send_batch_max_size"
+    ],
+    "near_terms": [
+      "链路",
+      "指标"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o22",
+    "category": "out_of_scope",
+    "query": "Kubernetes 集群里使用 Velero 备份 etcd 和 PersistentVolume 快照时，Restic 和 Kopia 哪种性能更好？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "velero",
+      "kopia"
+    ],
+    "near_terms": [
+      "kubernetes",
+      "persistentvolume"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o23",
+    "category": "out_of_scope",
+    "query": "Kubernetes 中 Calico 网络插件在 IPIP 模式和 BGP 模式下如何排查跨节点 MTU 分片丢包？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "calico",
+      "ipip"
+    ],
+    "near_terms": [
+      "kubernetes",
+      "networkpolicy"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o24",
+    "category": "out_of_scope",
+    "query": "Linux 下使用 eBPF 工具 bpftrace 追踪系统调用延迟时，hist() 聚合函数的输出桶怎么划分？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "bpftrace"
+    ],
+    "near_terms": [
+      "linux",
+      "内核"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o25",
+    "category": "out_of_scope",
+    "query": "Python 使用 py-spy 对线上 FastAPI 进程进行火焰图采样时，--native 参数会带来多大性能开销？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "py-spy"
+    ],
+    "near_terms": [
+      "fastapi",
+      "python"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o26",
+    "category": "out_of_scope",
+    "query": "观微监控平台是否支持通过 PagerDuty 或钉钉机器人 Webhook 发送告警卡片？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "pagerduty",
+      "钉钉"
+    ],
+    "near_terms": [
+      "告警",
+      "监测"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o27",
+    "category": "out_of_scope",
+    "query": "SQLite 开启 WAL 日志模式后，wal_autocheckpoint 默认积累多少页才会触发自动检查点？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "wal_autocheckpoint"
+    ],
+    "near_terms": [
+      "sqlite"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o28",
+    "category": "out_of_scope",
+    "query": "Kubernetes 调度器扩展里，Karpenter 节点的 ConsolidationPolicy 设为 WhenEmptyOrUnderutilized 会怎么缩容？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "karpenter",
+      "consolidationpolicy"
+    ],
+    "near_terms": [
+      "kubernetes",
+      "节点"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o29",
+    "category": "out_of_scope",
+    "query": "Grafana Tempo 分布式链路追踪在对象存储 S3 上做压缩时，block_retention 默认保留多少小时？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "block_retention"
+    ],
+    "near_terms": [
+      "grafana",
+      "日志"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  },
+  {
+    "id": "o30",
+    "category": "out_of_scope",
+    "query": "Linux 下用 iptables 的 CONNMARK 模块给多出口策略路由打标记时，--restore-mark 应该放在哪条链？",
+    "answerable": false,
+    "gold_sources": [],
+    "absent_terms": [
+      "connmark",
+      "--restore-mark"
+    ],
+    "near_terms": [
+      "iptables",
+      "linux"
+    ],
+    "notes": "库外同领域运维对抗题，检验 Reranker 阈值门控与显式拒答。"
+  }
+]

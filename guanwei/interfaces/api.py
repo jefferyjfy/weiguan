@@ -1,19 +1,24 @@
 import asyncio
 import json
 from pathlib import Path
-from fastapi import Request
+from typing import Annotated
+from fastapi import Header, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from guanwei.config import DB, MAX_CONTEXT_CHARS, MAX_CI_LOG_CHARS
+from guanwei.config import DB, MAX_CONTEXT_CHARS, MAX_CI_LOG_CHARS, PUBLIC_LOGS
 from guanwei.agent.context_builder import build_messages
 from guanwei.storage import task_store, database
 from guanwei.tasks import worker
 from guanwei.interfaces.ci_examples import example_logs
 from guanwei.interfaces.knowledge_api import router as knowledge_router
+from guanwei.interfaces.monitor_api import router as monitor_router
 from guanwei.tasks.lifecycle import task_workers
+from guanwei.monitoring.service import monitoring
+from guanwei.security.access import AccessMiddleware, current_principal, load_access
+from guanwei.security import limits
 
 # Preserve the legacy module's configurable DB path for existing local callers.
 def connect():
@@ -24,11 +29,24 @@ def work(name, stop):
 
 @asynccontextmanager
 async def lifespan(app):
-    async with task_workers(DB):
+    app.state.access_policy = load_access()
+    app.state.monitor_db = DB
+    async with task_workers(DB), monitoring(app, DB):
         yield
 
 app = FastAPI(title="Guanwei Agent", lifespan=lifespan)
+app.add_middleware(AccessMiddleware)
 app.include_router(knowledge_router)
+app.include_router(monitor_router)
+
+@app.get("/examples/public")
+def public_examples():
+    """Only serve the short, attributed excerpts prepared by the local importer."""
+    try:
+        return json.loads((PUBLIC_LOGS / "examples.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+
 
 @app.get("/ci/examples/{case_id}")
 def ci_example(case_id: str):
@@ -45,8 +63,21 @@ class TaskInput(BaseModel):
     preview: bool = True
     ci: bool = False
 
-@app.post("/tasks", status_code=202)
-def submit(task: TaskInput):
+@app.post("/tasks", status_code=202, responses={
+    409: {"description": "Idempotency-Key already used with different task inputs"},
+})
+def submit(
+    task: TaskInput,
+    idempotency_key: Annotated[str | None, Header(
+        alias="Idempotency-Key", min_length=1, max_length=128, pattern=r"^[!-~]+$",
+        description="Unique client key for retries within the submitting user's task history.",
+    )] = None,
+):
+    principal = current_principal()
+    try:
+        limits.check_submit(DB, principal.subject)
+    except limits.RateLimited as exc:
+        raise HTTPException(429, "本分钟提交次数达到上限，请稍后重试。", headers={"Retry-After": "60"}) from exc
     try:
         if task.ci:
             # Do not build a numbered copy of the full CI log for the model.
@@ -58,10 +89,23 @@ def submit(task: TaskInput):
             build_messages(task.question, task.log)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    return {"task_id": task_store.enqueue(task.question, task.log, task.preview, DB, ci=task.ci)}
+    try:
+        task_id = task_store.enqueue(task.question, task.log, task.preview, DB, ci=task.ci,
+                                     idempotency_key=idempotency_key, subject=None if principal.local else principal.subject)
+    except task_store.IdempotencyConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return {"task_id": task_id}
 
 @app.get("/tasks/{task_id}")
 def lookup(task_id: str):
+    principal = current_principal()
+    if not principal.local:
+        scope = task_store.task_access(task_id, DB)
+        if scope is None:
+            raise HTTPException(404, "Unknown task")
+        owner, target = scope
+        if owner != principal.subject and (target is None or not principal.can_view(target)):
+            raise HTTPException(404, "Unknown task")
     task = task_store.lookup(task_id, DB)
     if task is None:
         raise HTTPException(404, "Unknown task")

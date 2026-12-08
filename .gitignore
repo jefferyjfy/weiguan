@@ -1,6 +1,9 @@
 .secrets/
 .env
 .env.*
+/monitor.env
+/monitor.json
+/access.json
 .cache/
 .venv*/
 venv/

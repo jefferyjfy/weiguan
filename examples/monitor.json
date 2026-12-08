@@ -1,0 +1,16 @@
+{
+  "interval_seconds": 30,
+  "failure_threshold": 3,
+  "recovery_threshold": 2,
+  "notification_channel": "feishu",
+  "reminder_after_seconds": 300,
+  "monitor_url": null,
+  "live_diagnosis": false,
+  "targets": [
+    {
+      "name": "订单服务",
+      "url": "http://127.0.0.1:8080/health",
+      "timeout": 3
+    }
+  ]
+}

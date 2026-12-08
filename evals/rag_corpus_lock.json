@@ -1,0 +1,464 @@
+{
+  "repositories": {
+    "fastapi/fastapi": {
+      "authors": "Sebastián Ramírez and FastAPI contributors",
+      "license": "MIT",
+      "revision": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+      "license_file": "LICENSE",
+      "license_url": "https://github.com/fastapi/fastapi/blob/0124309edd2a59c8413716739e267c4f4e6e2d14/LICENSE"
+    },
+    "kubernetes/website": {
+      "authors": "The Kubernetes Authors",
+      "license": "CC-BY-4.0",
+      "revision": "ee8a16e892f40c5da58832f70c85c5cc31f852ca",
+      "license_file": "LICENSE",
+      "license_url": "https://github.com/kubernetes/website/blob/ee8a16e892f40c5da58832f70c85c5cc31f852ca/LICENSE"
+    },
+    "tldr-pages/tldr": {
+      "authors": "tldr-pages team and contributors",
+      "license": "CC-BY-4.0",
+      "revision": "cf7b0b2faf68ce1be8cc56ca2b258ba7bc2ad678",
+      "license_file": "LICENSE.md",
+      "license_url": "https://github.com/tldr-pages/tldr/blob/cf7b0b2faf68ce1be8cc56ca2b258ba7bc2ad678/LICENSE.md"
+    }
+  },
+  "documents": [
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/async.md",
+      "sha256": "dedbe9a8740b769f7a0bbab8d6e6ace535749f79eba005b33f641b1afe8108b0",
+      "target": "fastapi/async.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/deployment/concepts.md",
+      "sha256": "06055ec750479af6220bab0dee84668b25ae7d9f071b0814755ae15f033007eb",
+      "target": "fastapi/concepts.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/deployment/docker.md",
+      "sha256": "e3859952a40c53eaf67751dd925737491b0e9d230b515845fa92510edbc19589",
+      "target": "fastapi/docker.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/deployment/server-workers.md",
+      "sha256": "b9c4a0c9ab00342c2c1d008cdfb7c93c51043ba14936111d275e45ab8e11ee2a",
+      "target": "fastapi/server-workers.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/tutorial/background-tasks.md",
+      "sha256": "3b603f928f4db0e4c30dcd60c3036161f642490a20f3929add79ca7e91963a5f",
+      "target": "fastapi/background-tasks.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/tutorial/handling-errors.md",
+      "sha256": "7b8e71ebe4e9f7f3ed07456405d250356aeac5e6b9960bd395b7a07ad6ed4d55",
+      "target": "fastapi/handling-errors.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/tutorial/cors.md",
+      "sha256": "8759af4dbaabe054be017e96f3bb5567c49dfd5955e8c2582482b3a4c0d00378",
+      "target": "fastapi/cors.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/tutorial/middleware.md",
+      "sha256": "b1073c0396477c0062b2046b61f432298896f625c71e6ca52f8f3a32e505136e",
+      "target": "fastapi/middleware.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/tutorial/debugging.md",
+      "sha256": "ddfd0edbdeecb92cfc773a87fd5e6250e88a0bd1709564ee8edb8939eab9eeea",
+      "target": "fastapi/debugging.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/advanced/events.md",
+      "sha256": "71a3fbd88fcd35a7adc88e28df78a5dffd09859572f7f93960af79a3d96d15a8",
+      "target": "fastapi/events.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/advanced/behind-a-proxy.md",
+      "sha256": "4462e87d47d1e8c3580cf85c1131c7fa898311ca432bcc23a9e4c1fa38963c9e",
+      "target": "fastapi/behind-a-proxy.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/advanced/async-tests.md",
+      "sha256": "1bf2cda0df06183e7e0c1224995a07553f09af0d804772320a266a21eb20d637",
+      "target": "fastapi/async-tests.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/advanced/settings.md",
+      "sha256": "bb4277eb76593ec8da7161205dd1230294fe3cf13db52ebe81777ef6a2bb42a9",
+      "target": "fastapi/settings.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/advanced/middleware.md",
+      "sha256": "62212de161805bd5c57e51c087e06aa6830701ca043c172eaf0ba55642340ba5",
+      "target": "fastapi/advanced-middleware.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/tutorial/testing.md",
+      "sha256": "f6a99147c900c8b3c70258ae160310e46d1d9156b1efc8c11fa34122e423ab9a",
+      "target": "fastapi/testing.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/tutorial/dependencies/index.md",
+      "sha256": "480441f352f8ce0e9135caeef28136ac51f1f03d8d030123aa8b3e147e325e5f",
+      "target": "fastapi/dependencies.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/tutorial/security/first-steps.md",
+      "sha256": "8173cec1921bf7f8855028652930d04c2ac58f9315bf02b50259c4b8aca007e6",
+      "target": "fastapi/security.md"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "path": "docs/zh/docs/advanced/websockets.md",
+      "sha256": "a87a632dd62637d0f9c9750a73d862c36f8c24727b90db290a42844c61f6d0e4",
+      "target": "fastapi/websockets.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/administer-cluster/dns-debugging-resolution.md",
+      "sha256": "2d9c10beec6a2fdd3c1277dda212ea8c75bab286da0e3f935f19b73706673dc3",
+      "target": "kubernetes/dns-debugging-resolution.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/debug/debug-application/debug-pods.md",
+      "sha256": "6fff184c3bdd20a059e11fa81a355b1632c3b1b813e02fa21032f9cbb547e52a",
+      "target": "kubernetes/debug-pods.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/debug/debug-application/debug-init-containers.md",
+      "sha256": "f89bcf874bf10cd06ebdf8341a9cf8e50f2ad9a7f8653e52eb19f739db044c4e",
+      "target": "kubernetes/debug-init-containers.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/debug/debug-application/debug-running-pod.md",
+      "sha256": "5010d58dbda465454920ac1828383b8c9acdccc9b912580fb77a4d2a95cae0be",
+      "target": "kubernetes/debug-running-pod.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/debug/debug-application/debug-service.md",
+      "sha256": "05113ee9de6d109f48e31bd5cee9486c0d7d0ca923e62eefece8adc5bb2d611f",
+      "target": "kubernetes/debug-service.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/debug/debug-application/debug-statefulset.md",
+      "sha256": "20c7b9842568e6270852d9550e61a09479dff1d46b3f615547e862093c233030",
+      "target": "kubernetes/debug-statefulset.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/debug/debug-application/determine-reason-pod-failure.md",
+      "sha256": "3089dc8c652e814fd46c0a2aeeff474ec99dd71c2adeeba9d9bcb59385181d61",
+      "target": "kubernetes/determine-reason-pod-failure.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/debug/debug-application/get-shell-running-container.md",
+      "sha256": "dec28f52d03a00e8e547ef65d034e4647a0671f2b54aa4b08951ba85b5050a79",
+      "target": "kubernetes/get-shell-running-container.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/debug/debug-cluster/audit.md",
+      "sha256": "3ee15063fe0f5c3a903f5f60dc97090c809adcc4bb86a263903683ab425c0060",
+      "target": "kubernetes/audit.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/debug/debug-cluster/crictl.md",
+      "sha256": "b16c94f8fe6acf35d152c9f0e4a3ae1f9ff922f5585137e1dfb1d7ed87caff12",
+      "target": "kubernetes/crictl.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/debug/debug-cluster/kubectl-node-debug.md",
+      "sha256": "6a3d641eb98f675c1f5a1b55e717fbd2c2c5dbdb3c21321d597afda183fe4135",
+      "target": "kubernetes/kubectl-node-debug.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/debug/debug-cluster/monitor-node-health.md",
+      "sha256": "707ba63bf7b01e237ab280c34e523707e28fd2368714780fe858e3fc08b33f4e",
+      "target": "kubernetes/monitor-node-health.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/debug/debug-cluster/resource-metrics-pipeline.md",
+      "sha256": "64dc04bb5dbb21b1f58f17d5e2160767071dca864ab6a781634b9af6cd150a79",
+      "target": "kubernetes/resource-metrics-pipeline.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/debug/debug-cluster/troubleshoot-kubectl.md",
+      "sha256": "3a8d5773dc348e9e7d623133b1e17a43b3cece2f3e0d3f6a4b4034d628e2c7cf",
+      "target": "kubernetes/troubleshoot-kubectl.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/configure-pod-container/assign-memory-resource.md",
+      "sha256": "60bc756e318a69905b5e586f07fb620e2b70f89cbe0eb6d56cd096b5269fb70b",
+      "target": "kubernetes/assign-memory-resource.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/configure-pod-container/assign-cpu-resource.md",
+      "sha256": "dad6d8c5a30a7da11a8fa8a5e733b6abfff389b34355d9e8f8babbcc1d8ed291",
+      "target": "kubernetes/assign-cpu-resource.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md",
+      "sha256": "1cde31b93277fa6aa65adfb7c7270adfe77333158022afd9ba0a5d2bc2e88e1c",
+      "target": "kubernetes/probes.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/configure-pod-container/attach-handler-lifecycle-event.md",
+      "sha256": "d32119213b46b4f7d54d4c1bd4a3af240a2f9b3bfac0de95976de3dfc4d57d8e",
+      "target": "kubernetes/lifecycle-hooks.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/configure-pod-container/configure-pod-configmap.md",
+      "sha256": "59f54eb97fe56287037edb1ae3ed2464b356a17e33ce12c5d45e95c3492b4e8c",
+      "target": "kubernetes/configmap.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/tasks/configure-pod-container/pull-image-private-registry.md",
+      "sha256": "044b05644ccadcc739138f321620a1bce2ce67e47f17ae97120d8460ed03bc00",
+      "target": "kubernetes/pull-image-private-registry.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/concepts/cluster-administration/logging.md",
+      "sha256": "171b6ca42179517ca74494d4bbd8f84cfe34b4b48b98fc8988bf5c9a4d87b48c",
+      "target": "kubernetes/logging.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/concepts/cluster-administration/system-logs.md",
+      "sha256": "e55df1c81b77a47e9fdab69dcec8d92f91bfb27a259767c266bdf21de687d08f",
+      "target": "kubernetes/system-logs.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/concepts/cluster-administration/observability.md",
+      "sha256": "d015c63fbf8433170b3ff30b17697c8a0170809c9b8a6abd5a1de5eb9a4832cf",
+      "target": "kubernetes/observability.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/concepts/cluster-administration/node-shutdown.md",
+      "sha256": "6ccd94f328eee6f8433252516c44f45abc5987c8bb5cadca8969cd149f88c78b",
+      "target": "kubernetes/node-shutdown.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/concepts/workloads/pods/pod-lifecycle.md",
+      "sha256": "20ea8f0a33e93e112c9377393d2753c5d3f67bd53019d3887aaba7de7fd3e47f",
+      "target": "kubernetes/pod-lifecycle.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/concepts/workloads/controllers/deployment.md",
+      "sha256": "4e185e9ddd50c389d76865375ca3ac42fec2ddf260d51ef3ae19ef66c3f8d155",
+      "target": "kubernetes/deployment.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/concepts/workloads/controllers/statefulset.md",
+      "sha256": "b225a8b3e1be7e1fcb97d5893ee1693d67eb5ae4b11cf9796a46062ce018d1b9",
+      "target": "kubernetes/statefulset.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/concepts/workloads/controllers/daemonset.md",
+      "sha256": "c3f598ceb83cad1759078203577e51ff1560f3f0ee3cc46d5f60fdd359b2eec1",
+      "target": "kubernetes/daemonset.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/concepts/services-networking/service.md",
+      "sha256": "5b934b913ea92567c95c0976e486b0e6af27485f7938ada8651eb83abafab521",
+      "target": "kubernetes/service.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/concepts/services-networking/ingress.md",
+      "sha256": "4fb2f747869121935f42076e1154c7ac3bd341be322c2e173e7918c0893512bc",
+      "target": "kubernetes/ingress.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/concepts/services-networking/network-policies.md",
+      "sha256": "96cefdec995097a6671ec473811308af94d4d780d9d35e35e227ad16e5d2e750",
+      "target": "kubernetes/network-policies.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/concepts/configuration/secret.md",
+      "sha256": "79e5ea057d12ef38d2ffb55d59acf8da2cdd4c3bc2f3202ef613b8185f1c5ab4",
+      "target": "kubernetes/secret.md"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "content/zh-cn/docs/concepts/storage/persistent-volumes.md",
+      "sha256": "ab5046b56c49f3e08aea614c1509eb29717b6914ed61ad817f1aa22c12c8bcba",
+      "target": "kubernetes/persistent-volumes.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/linux/systemctl.md",
+      "sha256": "1d2de47cf12665ba802bea8fb819e66e15f9efb9bd2f382a0e3874e5e9aa88f3",
+      "target": "tldr/systemctl.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/linux/ss.md",
+      "sha256": "e22826a208ae55ae6df3408ce653ac71326805e47bed158d8a33d4ef426b5e73",
+      "target": "tldr/ss.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/linux/iostat.md",
+      "sha256": "9d8d5f544983af46bc895ef33d0005cf1984db78563408b7fd05e2998b55ad80",
+      "target": "tldr/iostat.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/linux/dmesg.md",
+      "sha256": "6a21c0c82a51f7160fe8fd4a6573370e5056ee7604cdd8660bac4db3d1fdd60d",
+      "target": "tldr/dmesg.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/common/lsof.md",
+      "sha256": "a31bec94ecfd63cc85941524b8f311231917d5bf9d1d87ef9475343bf51de74c",
+      "target": "tldr/lsof.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/common/df.md",
+      "sha256": "8428a326edd29b45404db1a66632430c6b0a52b9f80875463eb21205c3c563de",
+      "target": "tldr/df.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/common/du.md",
+      "sha256": "80bf4d081f158c00ca8dffed67363d589d6d732ea14adf9b673af0c6fca53c8a",
+      "target": "tldr/du.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/common/git-bisect.md",
+      "sha256": "92505dd4453d93b5b3a35a3a5f7487bc91e96bf0f17491334c6b6a8b02dd9845",
+      "target": "tldr/git-bisect.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/common/sqlite3.md",
+      "sha256": "6ef576478c3dd58e13e4738b6ae49a30fe127d9913d03532e44ebe7f4e836896",
+      "target": "tldr/sqlite3.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/common/ps.md",
+      "sha256": "ce70c747968b85c440eec988d01288978078f1fce97cc5695cc9ae9792ba6b81",
+      "target": "tldr/ps.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/common/kill.md",
+      "sha256": "c85b61f0d8009ea6652c73019b63c22d974ca5902c0a83be62ffebce2534b7f1",
+      "target": "tldr/kill.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/common/curl.md",
+      "sha256": "281c15a0b2de88ab2551e232e94fdc328eba55cda6983e9004f5fa8e4ff3f733",
+      "target": "tldr/curl.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/common/tcpdump.md",
+      "sha256": "50429b85ee8a5d458a81c3bc2a6dd8e527976a92d3f4f84bb5c35ffbb3770bc8",
+      "target": "tldr/tcpdump.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/common/tar.md",
+      "sha256": "29f4e5150726ce914a656a48e51de2cf96425f1a1afc18d33c9fd6adfaca3ab2",
+      "target": "tldr/tar.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/common/grep.md",
+      "sha256": "45470923bba15bc22edee1dc045439d773792c57e4fc1ecf0cb6ffddfa46babb",
+      "target": "tldr/grep.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/common/find.md",
+      "sha256": "9a34bf5689a328190a1124f762434472fdbeb243c29c0827eb5fa04ef220b0c1",
+      "target": "tldr/find.md"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "pages.zh/common/crontab.md",
+      "sha256": "67736b1a0646d2d7a908767e6c4699df20ddc1499b81d482fc8c2be410dee7f3",
+      "target": "tldr/crontab.md"
+    }
+  ],
+  "local": [
+    {
+      "path": "examples/knowledge/运维手册.md",
+      "target": "guanwei/运维手册.md",
+      "sha256": "81b92d5b91c9a3e902e5c00c91fb59f5ca3ef02b9cb6a7a7c4557986fb1d1f0f"
+    },
+    {
+      "path": "examples/monitor-service.md",
+      "target": "guanwei/monitor-service.md",
+      "sha256": "55c97a98e7648992058a24142d71388f8aaa333646dbac1fa4326110f9e46e5c"
+    }
+  ],
+  "licenses": [
+    {
+      "repo": "fastapi/fastapi",
+      "path": "LICENSE",
+      "sha256": "4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e"
+    },
+    {
+      "repo": "kubernetes/website",
+      "path": "LICENSE",
+      "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    {
+      "repo": "tldr-pages/tldr",
+      "path": "LICENSE.md",
+      "sha256": "826498c9793c53709035760c33bd6681e48380d34031320447febe675420ef4d"
+    }
+  ]
+}

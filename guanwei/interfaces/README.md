@@ -9,22 +9,22 @@
 | 提交 | `interfaces/api.py` | 校验 `POST /tasks` 的输入，返回 HTTP 202 和任务编号 |
 | 调度 | `storage/task_store.py`、`tasks/worker.py` | 在 SQLite 入队，线程原子领取，提交事务后处理任务 |
 | 编排 | `agent/orchestrator.py`、`memory/state.py` | `run_agent()` 维护单次任务的上下文和工具调用轨迹 |
-| 调用工具 | `tools/registry.py`、`executor.py`、`log_search.py` | 定义 `search_logs`，校验参数，匹配日志行并返回行号 |
+| 调用工具 | `tools/registry.py`、`executor.py`、`log_search.py` | `search_logs` 按子串搜索，`read_log_window` 读取指定行前后的日志。参数有误且剩余轮次足够时，给模型一次修正机会 |
 | 查询排查卡 | `retrieval/runbooks.py` | 根据问题和命中行查询内置卡片，给模型提供排查建议 |
 | 查询结果 | `interfaces/api.py` | `GET /tasks/{task_id}` 返回状态和结果，`GET /tasks/{task_id}/events` 推送状态 |
 
-默认 `preview=true`，不请求大模型。普通日志模式（`ci=false`）预览排查卡，正式诊断（`preview=false`）至少搜索一次。SQLite 在本机保存提交的完整日志和任务结果，`history` 和 `trace` 属于单次调查。
+默认 `preview=true`，不请求大模型。普通日志模式（`ci=false`）预览排查卡，正式诊断（`preview=false`）至少调用一次日志工具。SQLite 在本机保存提交的脱敏日志和任务结果，`history` 和 `trace` 属于单次调查。
 
-### Python CI 日志
+### CI 日志
 
 设置 `ci=true` 后，系统按加上 `L1` 等行号后的日志字符数选择路径。默认阈值是 `config.py` 中的 `CI_FULL_TEXT_CHARS = 6000`。
 
 | 路径 `ci_route` | 预览显示的首轮日志 `ci_evidence` | 正式诊断 |
 |---|---|---|
 | `full`，不超过阈值 | 带行号的全文 | 调用模型一次，不调用搜索工具 |
-| `ranked`，超过阈值 | 本地排序器选出的证据行及上下文 | 由模型判断证据是否充分，可直接回答或搜索本次日志，最多搜索 3 次 |
+| `ranked`，超过阈值 | 逻辑回归根据多语言诊断格式、模板频次和邻行特征，从本次日志选出最多 5 条不同的证据行，补上相邻行及步骤标题 | 模型可直接回答，也可搜索或按行号扩读。两种操作共用 3 次调用额度 |
 
-预览时 `model_calls` 为 0。正式诊断的 `model_calls` 记录模型调用次数，`tool_calls` 列出搜索记录，允许为空。正式诊断会将问题、首轮日志内容和后续搜索结果发送给 OpenAI。提交前请脱敏。
+预览时 `model_calls` 为 0。正式诊断的 `model_calls` 记录模型调用次数，`tool_calls` 列出搜索或窗口读取记录，允许为空。正式诊断会将脱敏后的问题、首轮日志内容和后续工具结果发送给 OpenAI。
 
 ## 文档问答
 
@@ -35,11 +35,13 @@
 | 接口 | 调用顺序与返回值 |
 |---|---|
 | `POST /knowledge/search` | `lookup()` 调用 `resolve_query()` 和 `retrieval/hybrid_search.py` 的 `search()`，返回召回排名与入选原文 |
-| `POST /knowledge/answer` | `answer()` 先检索，再调用 `agent/answer_generator.py` 的 `generate()`。按行校验引用编号后，通过 SSE 返回答案 |
+| `POST /knowledge/answer` | 检索后生成草稿，检查每条结论的引用编号，再让模型对照被引用的原文核验。整份草稿通过后才用 SSE 返回结论和对应来源 |
 
 请求必填 `question`。API 可传 `standalone_query` 指定独立问题，或传 `rewrite=true` 和 `history` 请求 OpenAI 改写。网页默认只提交问题。生成答案会向 OpenAI 发送问题与入选原文。
 
-两路各取最多 50 条，加权 RRF 融合去重取最多 30 条，精排后最多保留 5 条。未达到 `GUANWEI_RAG_THRESHOLD`（默认 `0.5`）的片段被过滤。无片段入选时直接拒答。引用编号校验无法判断原文是否支持结论。
+ChromaDB 的 HNSW 按向量相似度找文档片段，SQLite FTS5 的 BM25 按词项匹配找同一批片段。两路各取最多 50 条，按排名做加权 RRF 融合（向量 0.6，BM25 0.4），去重后最多 30 条交给 BGE 重排。默认只保留得分达到 `GUANWEI_RAG_THRESHOLD`（默认值 `0.5`）的前 5 个片段。CI 的逻辑回归只处理日志行，文档的两路排名均由本次提问决定。
+
+问答遇到没有片段过线、无效引用、草稿拒答或结论缺乏原文支持时，会按原问题改写查询，最多补查一次本地知识库。改写结果相同时复用已有片段。第二轮仍缺证据时返回“知识库中没有足够证据回答这个问题。”核验模型须给出每条引用的原文摘录，程序逐条核对摘录。核验回复格式错误时允许纠正一次，持续异常或模型服务不可用时返回错误。网页只显示最终来源和已通过核验的回答。每次模型调用均计入调用者预算。
 
 ## 线程配置与验证
 

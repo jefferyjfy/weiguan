@@ -20,11 +20,13 @@ def fuse(dense, sparse):
     return sorted(scores, key=lambda k: (-scores[k], k))
 
 
-def search(query, root=ROOT):
+def retrieve_candidates(query, root):
+    """Return the three retrieval orders and the same distinct texts passed to BGE."""
     folder = root / uuid.UUID((root / "current").read_text()).hex
     if (folder / "encoder").read_text() != ENCODER:
         raise ValueError("Encoder changed. Rebuild the index.")
-    with LOCK, closing(sqlite3.connect(folder / "terms.db")) as db:
+    uri = (folder / "terms.db").resolve().as_uri() + "?mode=ro"
+    with LOCK, closing(sqlite3.connect(uri, uri=True)) as db:
         index = client(folder).get_collection("documents", embedding_function=None)
         dense = index.query(query_embeddings=encode(["为这个句子生成表示以用于检索相关文章：" + query]),
                             n_results=min(index.count(), 50), include=[])["ids"][0]
@@ -38,12 +40,25 @@ def search(query, root=ROOT):
             candidates.setdefault(text, dict(id=key, source=source, location=loc, text=text))
             if len(candidates) == 30:
                 break
-        threshold = float(os.getenv("GUANWEI_RAG_THRESHOLD", "0.5"))
-        if not 0 <= threshold <= 1:
-            raise ValueError("Invalid rerank threshold")
-        scores = score(query, list(candidates)) if candidates else []
-        ranked = [dict(doc, score=float(s)) for doc, s in zip(candidates.values(), scores, strict=True)
-                  if threshold <= s <= 1]
-        sources = sorted(ranked, key=lambda d: -d["score"])[:5]
         return dict(query=query, generation=folder.name, dense=dense, sparse=sparse,
-                    fused=[d["id"] for d in candidates.values()], sources=sources)
+                    fused=[d["id"] for d in candidates.values()]), list(candidates.values())
+
+
+def rerank_candidates(query, documents, threshold):
+    """Cross-encode fusion candidates once; ties retain their fusion order."""
+    if not 0 <= threshold <= 1:
+        raise ValueError("Invalid rerank threshold")
+    scores = score(query, [d["text"] for d in documents]) if documents else []
+    ranked = [dict(doc, score=float(s)) for doc, s in zip(documents, scores, strict=True)
+              if threshold <= s <= 1]
+    return sorted(ranked, key=lambda d: -d["score"])[:5]
+
+
+def search(query, root=ROOT, *, threshold=None):
+    """Return the scored top five at the configured threshold, or an explicit cutoff."""
+    if threshold is None:
+        threshold = float(os.getenv("GUANWEI_RAG_THRESHOLD", "0.5"))
+    with LOCK:
+        result, documents = retrieve_candidates(query, root)
+        result["sources"] = rerank_candidates(query, documents, threshold)
+        return result

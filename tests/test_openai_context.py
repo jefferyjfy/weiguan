@@ -13,6 +13,7 @@ from guanwei.config import API_BASE
 from guanwei.interfaces.cli import SAMPLE_LOG
 from guanwei.agent.context_builder import build_messages
 from guanwei.models.client import call_model, read_local_key
+from guanwei.security.limits import model_context
 
 
 class ContextTests(unittest.TestCase):
@@ -55,6 +56,8 @@ class ContextTests(unittest.TestCase):
             {"role": "assistant", "content": "请提供日志。"},
         ])
         transport = httpx.MockTransport(respond)
+        tmp = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(model_context(Path(tmp) / "usage.db", "local", "sdk-test"))
         with OpenAI(api_key="offline-test-key", base_url=API_BASE, max_retries=0,
                     http_client=httpx.Client(transport=transport)) as client:
             result = call_model(client, "gpt-6.2-sol", messages, 100)

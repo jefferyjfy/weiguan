@@ -1,10 +1,10 @@
 <!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>观微 Agent · 文档问答</title>
 <style>body{max-width:760px;margin:4vh auto;padding:1rem;font:17px/1.7 system-ui;color:#173450}textarea,button{font:inherit;padding:.6rem}textarea{width:95%}button{cursor:pointer}article,pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef4fa;padding:1rem}summary{cursor:pointer}</style>
-<a href="/">日志诊断</a><h1>文档问答</h1>
+<nav><a href="/">日志诊断</a> · <a href="/monitor">运维监控</a></nav><h1>文档问答</h1>
 <form><label>问题<textarea required maxlength="160" id="q">数据库连接池耗尽时应该检查哪些指标？</textarea></label>
 <button value="search">仅检索</button> <button value="answer">生成回答</button></form>
-<small>检索在本机完成。生成回答会将问题和命中的片段发送给 OpenAI，可能产生费用。</small>
+<small>检索在本机完成。生成和核验答案会将问题与相关片段发送给 OpenAI。证据不足时会改写问题再查一次，各次模型调用可能产生费用。</small>
 <article id="out" aria-live="polite">请先建立文档库。</article><section id="refs"></section>
 <script>
 const form=document.querySelector('form');
@@ -28,13 +28,13 @@ form.onsubmit=async e=>{
    out.textContent='向量 '+d.dense.length+' · BM25 '+d.sparse.length+' · 融合 '+d.fused.length+' · 精排通过 '+d.sources.length+(d.sources.length?'':'。证据不足。');
    return;
   }
-  let buf='',done=false;out.textContent='';
+  let buf='',done=false;out.textContent='正在核对答案与引用原文…';
   for await(const part of r.body.pipeThrough(new TextDecoderStream())){
    buf+=part;
    let i;
    while((i=buf.indexOf('\n\n'))>=0){
     const {type,value}=JSON.parse(buf.slice(6,i));buf=buf.slice(i+2);
-    if(type==='sources')sources(value);
+    if(type==='sources'){sources(value);out.textContent='';}
     if(type==='delta')out.textContent+=value;
     if(type==='refusal')out.textContent=value;
     if(type==='error')throw Error(value);

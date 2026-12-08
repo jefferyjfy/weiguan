@@ -1,0 +1,12 @@
+{
+  "users": {
+    "oncall-orders": {
+      "view": ["订单服务"],
+      "claim": ["订单服务"],
+      "knowledge": true
+    },
+    "observer-orders": {
+      "view": ["订单服务"]
+    }
+  }
+}

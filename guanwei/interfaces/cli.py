@@ -6,10 +6,12 @@ import os
 from pathlib import Path
 import sys
 
-from guanwei.config import API_BASE, DEFAULT_MODEL, LOCAL_CREDENTIALS, MAX_CONTEXT_CHARS
+from guanwei.config import API_BASE, DB, DEFAULT_MODEL, LOCAL_CREDENTIALS, MAX_CONTEXT_CHARS
 from guanwei.agent.context_builder import build_messages
 from guanwei.agent.prompts import SYSTEM_PROMPT
 from guanwei.models.client import call_model, read_local_key
+from guanwei.security.limits import ModelDisabled, RateLimited, model_context
+from guanwei.security.redaction import redact
 SAMPLE_LOG = (
     "2026-11-18T10:00:00 INFO request started request_id=demo-1\n"
     "2026-11-18T10:00:02 ERROR database connection timed out request_id=demo-1\n"
@@ -60,7 +62,7 @@ def main() -> int:
             log_text = read_log_lines(args.log_file, first, args.end_line)
         else:
             log_text = SAMPLE_LOG
-        messages = build_messages(args.question, log_text, first_line=first)
+        messages = build_messages(redact(args.question), redact(log_text), first_line=first)
     except (OSError, UnicodeError, ValueError) as exc:
         print(f"输入错误：{exc}", file=sys.stderr)
         return 2
@@ -91,8 +93,13 @@ def main() -> int:
         print("请先在当前 Python 环境安装项目依赖。", file=sys.stderr)
         return 2
     try:
-        with OpenAI(api_key=api_key.strip(), base_url=API_BASE, timeout=30.0, max_retries=0) as client:
+        with model_context(DB, "local", "cli.diagnosis"), OpenAI(
+            api_key=api_key.strip(), base_url=API_BASE, timeout=30.0, max_retries=0
+        ) as client:
             result = call_model(client, args.model, messages, args.max_output_tokens)
+    except (RateLimited, ModelDisabled) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
     except OpenAIError as exc:
         # Do not print provider bodies, Authorization headers or request context.
         status = getattr(exc, "status_code", None)

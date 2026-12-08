@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>观微 Agent · 运维监控</title>
+<style>
+  * { box-sizing: border-box; }
+  body { max-width: 52rem; margin: 3rem auto; padding: 0 1rem; color: #173450; font: 16px/1.6 system-ui, sans-serif; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { margin-top: 1rem; }
+  h2 { margin: 2rem 0 .5rem; font-size: 1.25rem; }
+  h3 { font-size: 1rem; }
+  nav { display: flex; gap: 1rem; }
+  a { color: #175c87; }
+  #service { border-left: .25rem solid #7d98ab; background: #eef4fa; padding: .65rem .9rem; margin: .75rem 0; }
+  article { padding: .75rem 0; border-bottom: 1px solid #d5dfe5; overflow-wrap: anywhere; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1rem; }
+  small, .empty { color: #4e6370; }
+  .badge { border-radius: .25rem; padding: .05rem .45rem; font-size: .875rem; }
+  .ok { background: #e2f4e9; color: #175435; }
+  .fail { background: #ffebe8; color: #8e2c22; }
+  .wait { background: #eff2f5; color: #495766; }
+  article:target { border-left: .2rem solid #175c87; padding-left: .7rem; scroll-margin-top: .75rem; }
+  :focus-visible { outline: 2px solid #175c87; outline-offset: 2px; }
+  .claim:not([hidden]) { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin: .5rem 0; }
+  .claim label { display: grid; font-size: .9rem; }
+  input, button { font: inherit; padding: .35rem .6rem; }
+  .claim input { max-width: 100%; width: 13rem; }
+  button { cursor: pointer; }
+  details { margin-top: .25rem; }
+  summary { cursor: pointer; width: fit-content; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f3f6f8; padding: .7rem; font-size: .9rem; }
+  code { overflow-wrap: anywhere; }
+  #connection { color: #8e2c22; }
+  @media (max-width: 38rem) { body { margin: 1.25rem auto; } }
+</style>
+</head>
+<body>
+<nav aria-label="页面导航"><a id="diagnosis-page" href="./">日志诊断</a><a id="knowledge-page" href="knowledge" hidden>文档问答</a></nav>
+<main>
+  <h1>运维监控</h1>
+  <p id="service" role="status">正在读取监控状态…</p>
+  <p id="connection" role="alert"></p>
+  <p id="setup" hidden>启用监控时，参照 <code>examples/monitor.json</code> 填写服务地址，将环境变量 <code>GUANWEI_MONITOR_CONFIG</code> 设为配置文件路径，随后重启观微。</p>
+  <section><h2>监测目标</h2><div id="targets"></div></section>
+  <section><h2>最近故障</h2><p id="deep-status" role="status"></p><div id="incidents"></div><p id="no-incidents" class="empty" hidden>尚无触发告警的故障。</p></section>
+  <section><h2>通知记录</h2><div id="events"></div></section>
+</main>
+<script>
+  const byId = (id) => document.getElementById(id);
+  // A reverse proxy may mount /monitor/status and its sibling routes under a prefix.
+  const monitorPath = location.pathname.replace(/\/+$/, '');
+  const appPath = monitorPath.slice(0, monitorPath.lastIndexOf('/') + 1);
+  let identity = null;
+  let claimTargets = new Set();
+  byId('diagnosis-page').href = appPath;
+  byId('knowledge-page').href = appPath + 'knowledge';
+  function element(tag, value, style) {
+    const node = document.createElement(tag);
+    if (value != null) node.textContent = value;
+    if (style) node.className = style;
+    return node;
+  }
+  const clock = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'medium' });
+  const time = (seconds) => seconds == null ? '—' : clock.format(new Date(seconds * 1000));
+
+  function card(title, label, style) {
+    const article = element('article');
+    const row = element('div', null, 'row');
+    row.append(element('h3', title), element('span', label, 'badge ' + style));
+    article.append(row);
+    return article;
+  }
+  function evidence(key, label, text) {
+    const box = element('details');
+    box.dataset.key = key;
+    box.append(element('summary', label), element('pre', text));
+    return box;
+  }
+  function incidentLink(id) {
+    const link = element('a', '故障 #' + id);
+    link.href = '#incident-' + id;
+    return link;
+  }
+  function targetCard(target) {
+    const healthy = target.healthy;
+    let label = '等待首检', style = 'wait';
+    if (healthy != null) {
+      label = healthy ? '探测正常' : '探测异常';
+      style = healthy ? 'ok' : 'fail';
+    }
+    const item = card(target.target, label, style);
+    item.dataset.key = target.target;
+    if (target.checked_at != null) {
+      const streak = healthy ? '连续成功 ' + target.consecutive_successes : '连续失败 ' + target.consecutive_failures;
+      const summary = element('small', '最近探测 ' + time(target.checked_at) + ' · ' + streak + ' 次');
+      if (target.open_incident_id != null) summary.append(' · ', incidentLink(target.open_incident_id));
+      item.append(summary);
+    }
+    if (target.evidence) item.append(evidence('target-' + target.target, '探测记录', target.evidence));
+    return item;
+  }
+  function incidentCard(incident) {
+    const item = card('#' + incident.id + ' · ' + incident.target, '', '');
+    item.id = 'incident-' + incident.id;
+    item.tabIndex = -1;
+    item.setAttribute('aria-label', '故障 #' + incident.id + ' ' + incident.target);
+    const badge = item.querySelector('.badge');
+    const timestamp = element('small');
+    const ownerLine = element('p');
+    item.append(timestamp, ownerLine);
+    if (incident.evidence) item.append(evidence('incident-' + incident.id, '查看触发时的证据', incident.evidence));
+    if (incident.diagnosis_task_id) {
+      const link = element('a', '查看诊断任务');
+      link.href = appPath + 'tasks/' + encodeURIComponent(incident.diagnosis_task_id);
+      item.append(link);
+    }
+    const form = element('form', null, 'claim');
+    const input = identity.local ? element('input') : null;
+    if (input) {
+      const label = element('label', '本机认领名（自行填写）');
+      input.required = true;
+      input.maxLength = 80;
+      input.autocomplete = 'off';
+      label.append(input);
+      form.append(label);
+    }
+    const submit = element('button', '我来处理');
+    submit.type = 'submit';
+    form.append(submit);
+    const feedback = element('p');
+    feedback.setAttribute('role', 'status');
+    item.append(form, feedback);
+
+    let current = incident;
+    let submitting = false;
+    function update(next) {
+      // A status request that started before a successful claim can finish after it.
+      current = {...next, acknowledged_at: next.acknowledged_at ?? current.acknowledged_at,
+        acknowledged_by: next.acknowledged_by ?? current.acknowledged_by,
+        recovered_at: next.recovered_at ?? current.recovered_at};
+      const open = current.recovered_at == null;
+      const claimed = current.acknowledged_at != null;
+      badge.textContent = open ? (claimed ? '已认领' : '待认领') : '已恢复';
+      badge.className = 'badge ' + (open ? 'fail' : 'ok');
+      timestamp.textContent = '触发 ' + time(current.opened_at) + (open ? '' : ' · 恢复 ' + time(current.recovered_at));
+      ownerLine.textContent = claimed ? '认领人 ' + current.acknowledged_by + ' · ' + time(current.acknowledged_at) : '';
+      const canClaim = claimTargets.has(current.target) && open && !claimed;
+      const moveFocus = form.contains(document.activeElement) && !canClaim;
+      form.hidden = !canClaim;
+      if (moveFocus) item.focus({preventScroll: true});
+    }
+    function report(message) {
+      feedback.textContent = message;
+    }
+    input?.addEventListener('input', () => input.setCustomValidity(''));
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (submitting || form.hidden || !claimTargets.has(current.target)) return;
+      const owner = input?.value.trim();
+      if (input && !owner) {
+        input.setCustomValidity('请输入认领人姓名或昵称。');
+        input.reportValidity();
+        return;
+      }
+      submitting = true;
+      submit.disabled = true;
+      if (input) input.readOnly = true;
+      report('正在提交认领…');
+      const path = monitorPath + '/incidents/' + incident.id;
+      try {
+        const response = await fetch(path + '/ack', {method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(identity.local ? {owner} : {})});
+        if (response.ok) {
+          update(await response.json());
+          report('已认领。');
+          if (document.activeElement === document.body) item.focus({preventScroll: true});
+        } else if (response.status === 409) {
+          const body = await response.json();
+          report(typeof body.detail === 'string' ? body.detail : '认领状态已变更。');
+          // Preserve the conflict explanation even when the detail refresh fails.
+          try {
+            const latest = await fetch(path, {cache: 'no-store'});
+            if (latest.ok) update(await latest.json());
+          } catch { /* The next polling cycle also refreshes ownership. */ }
+        } else if (response.status === 403) {
+          report('当前身份无权认领此故障。');
+        } else {
+          report('认领未成功（HTTP ' + response.status + '）。');
+        }
+      } catch {
+        report('无法确认认领结果，请核对故障状态后重试。');
+      } finally {
+        submitting = false;
+        submit.disabled = false;
+        if (input) input.readOnly = false;
+      }
+    });
+    update(incident);
+    return {node: item, update, get record() { return current; }};
+  }
+  function eventCard(event) {
+    const sent = event.delivered_at != null;
+    const cancelled = event.cancelled_at != null;
+    const kind = {opened: '故障通知', recovered: '恢复通知', reminder: '未认领提醒'}[event.kind] || '故障通知';
+    const channel = event.notification_channel === 'feishu' ? '飞书' : '本机日志';
+    const item = card(kind + ' · ' + event.target, cancelled ? '已取消' : sent ? '已送达' : '待发送', sent ? 'ok' : 'wait');
+    item.dataset.key = String(event.id);
+    const end = cancelled ? ' · 取消 ' + time(event.cancelled_at) : sent ? ' · 送达 ' + time(event.delivered_at) : '';
+    const meta = element('small', channel + ' · ');
+    meta.append(incidentLink(event.incident_id), ' · 产生 ' + time(event.created_at) + end);
+    item.append(meta);
+    return item;
+  }
+  function renderList(id, records, makeCard, emptyText) {
+    const list = byId(id);
+    const expanded = new Set(Array.from(list.querySelectorAll('details[open]'), (box) => box.dataset.key));
+    const active = document.activeElement;
+    const focusKey = list.contains(active) ? active.closest('article')?.dataset.key : undefined;
+    list.replaceChildren(...records.map(makeCard));
+    if (!records.length) list.append(element('p', emptyText, 'empty'));
+    for (const box of list.querySelectorAll('details')) box.open = expanded.has(box.dataset.key);
+    if (focusKey !== undefined && (active.matches('a') || active.matches('summary'))) {
+      const item = Array.from(list.children).find(node => node.dataset.key === focusKey);
+      item?.querySelector(active.tagName)?.focus({preventScroll: true});
+    }
+  }
+  const incidentViews = new Map();
+  let recentIncidents = null;
+  let focusedIncident = '';
+  let listRequest = 0;
+  async function showIncidents() {
+    if (!recentIncidents) return;
+    const request = ++listRequest;
+    const id = /^#incident-([1-9]\d*)$/.exec(location.hash)?.[1];
+    const rows = [...recentIncidents];
+    let notice = '';
+    if (id && !rows.some(row => String(row.id) === id)) {
+      let missing = false;
+      try {
+        const response = await fetch(monitorPath + '/incidents/' + id, {cache: 'no-store'});
+        if (response.ok) rows.unshift(await response.json());
+        else {
+          missing = [401, 403, 404].includes(response.status);
+          notice = missing ? '找不到链接中的故障 #' + id + '。' : '暂时无法更新链接中的故障。';
+        }
+      } catch {
+        notice = '暂时无法更新链接中的故障。';
+      }
+      if (notice && !missing) {
+        // Keep an existing claim draft if a historical incident temporarily fails to load.
+        const saved = incidentViews.get(Number(id));
+        if (saved) rows.unshift(saved.record);
+      }
+    }
+    if (request !== listRequest) return;
+    byId('deep-status').textContent = notice;
+    const ids = new Set(rows.map(row => row.id));
+    for (const [key, view] of incidentViews) {
+      if (!ids.has(key)) {
+        view.node.remove();
+        incidentViews.delete(key);
+      }
+    }
+    const list = byId('incidents');
+    rows.forEach((row, index) => {
+      let view = incidentViews.get(row.id);
+      if (view) view.update(row);
+      else {
+        view = incidentCard(row);
+        incidentViews.set(row.id, view);
+      }
+      if (list.children[index] !== view.node) list.insertBefore(view.node, list.children[index] || null);
+    });
+    byId('no-incidents').hidden = Boolean(rows.length);
+    const selected = id && byId('incident-' + id);
+    if (selected && focusedIncident !== id) {
+      selected.focus({preventScroll: true});
+      selected.scrollIntoView({block: 'start'});
+      focusedIncident = id;
+    }
+  }
+  window.addEventListener('hashchange', () => {
+    focusedIncident = '';
+    showIncidents();
+  });
+  function clearDashboard() {
+    ++listRequest;
+    recentIncidents = null;
+    focusedIncident = '';
+    identity = null;
+    claimTargets = new Set();
+    incidentViews.clear();
+    for (const id of ['targets', 'incidents', 'events', 'deep-status', 'service']) byId(id).replaceChildren();
+    for (const id of ['knowledge-page', 'setup', 'no-incidents']) byId(id).hidden = true;
+  }
+  function render(data) {
+    if (!data.identity) {
+      clearDashboard();
+      throw Error('Missing identity');
+    }
+    if (identity && (identity.subject !== data.identity.subject || identity.local !== data.identity.local)) clearDashboard();
+    identity = data.identity;
+    claimTargets = new Set(data.claim_targets);
+    byId('knowledge-page').hidden = !identity.knowledge;
+    const visible = new Set(data.targets.map(target => target.target));
+    for (const [id, view] of incidentViews) {
+      if (!visible.has(view.record.target)) {
+        view.node.remove();
+        incidentViews.delete(id);
+      } else {
+        view.update(view.record);
+      }
+    }
+    const state = !data.enabled ? '监控未启用' : data.running ? '监控正在运行' : '监控已停止';
+    const account = identity.local ? '本机个人模式' : '当前用户 ' + identity.subject;
+    byId('service').textContent = account + ' · ' + state + ' · 通知渠道：' + data.channel
+      + ' · 模型诊断' + (data.live_diagnosis ? '已启用' : '已关闭');
+    byId('setup').hidden = data.enabled;
+    const observed = new Map(data.targets.map((target) => [target.target, target]));
+    const current = data.configured_targets.map((name) => observed.get(name) || {target: name});
+    renderList('targets', current, targetCard, '当前没有配置监测目标。');
+    recentIncidents = data.incidents;
+    showIncidents();
+    renderList('events', data.events, eventCard, '尚无通知记录。');
+  }
+  async function refresh() {
+    try {
+      const response = await fetch(monitorPath + '/status', { cache: 'no-store' });
+      if ([401, 403].includes(response.status) || response.redirected) {
+        clearDashboard();
+        byId('connection').textContent = '请重新登录，并确认当前账号的监控访问权限。';
+        return;
+      }
+      if (!response.ok) throw new Error();
+      render(await response.json());
+      byId('connection').textContent = '';
+    } catch {
+      byId('connection').textContent = '当前无法刷新状态，将在 5 秒后重试。';
+    } finally {
+      setTimeout(refresh, 5000);
+    }
+  }
+  refresh();
+</script>
+</body>
+</html>

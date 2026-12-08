@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PUBLIC_LOGS = PROJECT_ROOT / ".cache" / "public_logs"
 API_BASE = "https://api.openai.com/v1"
 DEFAULT_MODEL = "gpt-6.2-sol"
 MAX_CONTEXT_CHARS = 16_000

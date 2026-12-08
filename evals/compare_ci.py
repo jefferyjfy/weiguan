@@ -12,9 +12,10 @@ from uuid import uuid4
 
 from guanwei.agent.orchestrator import read_full_ci, run_agent
 from guanwei.agent.prompts import CI_FULL_INSTRUCTIONS as DIRECT_INSTRUCTIONS
-from guanwei.config import DEFAULT_MODEL, MAX_OUTPUT_TOKENS, PROJECT_ROOT
+from guanwei.config import DB, DEFAULT_MODEL, MAX_OUTPUT_TOKENS, PROJECT_ROOT
 from guanwei.models.client import create_client
 from guanwei.interfaces.ci_examples import FIXTURES, clean
+from guanwei.security.limits import model_context
 
 ROOT = PROJECT_ROOT / ".cache" / "ci"
 MAX_CHARS = 32_000
@@ -65,7 +66,7 @@ def measure(arm, model, log):
     stats = {"calls": 0, "usage_calls": 0, "usage": {}, "status": "failed"}
     started = time.perf_counter()
     try:
-        with create_client() as client:
+        with model_context(DB, "local", "eval.ci"), create_client() as client:
             counted = SimpleNamespace(responses=Meter(client.responses, stats))
             result = (direct(counted, model, log) if arm == "direct"
                       else run_agent(counted, model, QUESTION, log, ci=True))

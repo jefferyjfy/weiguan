@@ -10,14 +10,17 @@ from guanwei.models.rag_models import ENCODER, encode
 from guanwei.storage.knowledge_index import ROOT, client, terms
 
 
-def build(source, root=ROOT):
+def build(source, root=ROOT, *, hnsw_settings=None, vector_write_batch=64):
     source = Path(source).resolve()
     if not source.is_dir():
         raise ValueError("Expected a document directory")
+    if type(vector_write_batch) is not int or vector_write_batch < 1:
+        raise ValueError("Expected a positive vector write batch size")
     folder = root / uuid.uuid4().hex
     folder.mkdir(parents=True)
+    hnsw = {**(hnsw_settings or {}), "space": "cosine"}
     index = client(folder).create_collection("documents", embedding_function=None,
-                                             configuration={"hnsw": {"space": "cosine"}})
+                                             configuration={"hnsw": hnsw})
     count = 0
     with closing(sqlite3.connect(folder / "terms.db")) as db, db:
         db.execute("CREATE TABLE docs(id TEXT PRIMARY KEY, source TEXT, location TEXT, text TEXT)")
@@ -40,10 +43,13 @@ def build(source, root=ROOT):
                 raise ValueError(f"No text extracted: {name}. Scans require OCR.")
         if not count:
             raise ValueError("No supported documents")
-        cursor = db.execute("SELECT id,text FROM docs")
+        cursor = db.execute("SELECT id,text FROM docs ORDER BY rowid")
         while batch := cursor.fetchmany(64):
             ids, texts = zip(*batch)
-            index.add(ids=list(ids), embeddings=encode(list(texts)))
+            embeddings = encode(list(texts))
+            for start in range(0, len(ids), vector_write_batch):
+                stop = start + vector_write_batch
+                index.add(ids=list(ids[start:stop]), embeddings=embeddings[start:stop])
         if index.count() != count:
             raise RuntimeError("Incomplete index")
     (folder / "encoder").write_text(ENCODER)
