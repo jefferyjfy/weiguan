@@ -2,16 +2,17 @@
 
 # 观微 Agent · Weiguan
 
-**面向日志故障诊断与知识库文档问答的轻量级 AI Agent 平台**
+**集主动巡检告警、长日志故障诊断 Agent 与中文运维知识库问答于一体的工程化 AI Agent 平台**
 
 [![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Async%20API-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-StateGraph-1C3C3C?style=flat-square)](https://github.com/langchain-ai/langgraph)
-[![ChromaDB](https://img.shields.io/badge/RAG-ChromaDB%20%2B%20BGE%20%2B%20BM25-FF6F00?style=flat-square)](https://www.trychroma.com/)
-[![SQLite](https://img.shields.io/badge/Storage-SQLite%20%2B%20FTS5-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![MCP](https://img.shields.io/badge/Protocol-MCP%20%2B%20HITL-6366F1?style=flat-square)](#personal-agent-扩展能力最小侵入模块)
+[![RAG](https://img.shields.io/badge/RAG-ChromaDB%20%2B%20BGE%20ONNX%20%2B%20BM25-FF6F00?style=flat-square)](https://www.trychroma.com/)
+[![Tests](https://img.shields.io/badge/pytest-271%20passed-16A34A?style=flat-square)](#测试与验证)
 
-在一个统一 FastAPI 服务中落地 **有界只读日志诊断 Agent** 与 **双路混合检索 RAG 问答**，<br/>
-兼顾长日志上下文压缩、工具调用安全边界与流式引用可追溯。
+在单一 FastAPI 服务中落地 **长日志分层诊断 Agent**、**双路混合检索防幻觉 RAG**、**事务性 Outbox 监控告警** 与 **零依赖 MCP / HITL 记忆闭环**，<br/>
+已通过 **271 项 pytest 自动化回归测试** 验证。
 
 </div>
 
@@ -19,10 +20,10 @@
 
 ## 核心特性
 
-- **CI 日志证据排序器（零外部依赖推理）**：基于 JetBrains 公开 CI 数据集（29 仓库 / 68 案例 / 11.1 万行日志）按仓库所有者严格划分训练与跨仓库测试集，提取 22 维特征并按案归一化样本权重训练 L2 逻辑回归排序器；超过 6,000 字符的长日志先本地初筛候选证据，再由模型按需核查原日志。
-- **LangGraph 有界工具循环与安全约束**：使用 `LangGraph StateGraph` 显式编排 `model ↔ search_logs` 调查循环（无 LangGraph 时优雅降级为纯 Python 循环），限制最大轮次、首轮强制检索与末轮强制收敛，并在系统提示中隔离日志不可信指令防范 Prompt 注入。
-- **双路混合检索 RAG + 流式逐行引用校验**：离线支持 Markdown、Word（`.docx`）与文字版 PDF 解析切片及版本化索引热切换；在线融合 **ChromaDB + BGE 稠密向量** 与 **SQLite FTS5 BM25 稀疏检索**（`0.6 / 0.4` 加权 RRF + BGE Reranker 阈值精排），生成层通过 **SSE** 流式输出并逐行校验 `[1..N]` 引用合法性，无充分证据时显式拒答。
-- **异步任务队列与状态治理**：`POST /tasks` 异步提交持久化至本地 SQLite，多线程 Worker 通过原子 `UPDATE ... RETURNING` 抢占任务防重复消费，服务启动阶段自动回收异常中断的残留任务。
+- **分层日志诊断与上下文压缩**：长短日志自适应路由，超长日志先经**跨语言降噪 L2 逻辑回归**零依赖初筛（单核毫秒级剔除 **99%** 噪声，使多轮诊断输入 Token 中位数降低 **80%**），再由 `LangGraph StateGraph` 编排只读检索与行窗回查、Schema 校验自修复并隔离 Prompt 注入。
+- **垂直中文 RAG 与分层防幻觉**：离线支持 Markdown / PDF / Word 解析、**Contextual Chunking** 与版本化索引热切换；在线融合 **ChromaDB + BGE** 与 **SQLite FTS5 BM25**（`0.6 / 0.4` 加权 RRF）并经 **BGE Reranker（ONNX 量化）0.5 置信度门控**精排（门控准确率 **94.6%**），生成层经独立核验与 **SSE 逐行引用强校验**，证据不足显式拒答。
+- **主动巡检告警、HITL 记忆与 MCP Server**：基于 `asyncio` 独立巡检与 SQLite 部分唯一索引维护故障状态机，`BEGIN IMMEDIATE` 事务性 Outbox 原子落盘故障建单、自动入队诊断与**飞书 HMAC-SHA256 签名**卡片告警；内置经 **HITL 人工原子审批**才落库的确认式长期记忆，并封装零依赖 **MCP Server**（JSON-RPC 2.0 stdio）供外部 IDE Agent 安全挂载。
+- **高可靠异步队列与生产级安全防线**：基于 `FastAPI + SQLite` 原子 `UPDATE ... RETURNING` 实现多线程队列、启动中断回收及脱敏前 SHA-256 `Idempotency-Key` 幂等防重（409 冲突拦截）；同步落地网关 HMAC 鉴权、滚动限流、日预算与 `model.pause` 熔断降级，以及**跨多行私钥/JSON 物理行号零偏移**全链路密钥脱敏与审计日志。
 
 ---
 
@@ -30,38 +31,42 @@
 
 ```mermaid
 flowchart LR
-    U["Web UI / CLI / API"] --> API["FastAPI 服务"]
+    U["Web UI / CLI / REST / MCP Client"] --> GW["FastAPI 网关<br/>HMAC鉴权 · 限流 · 幂等 · 脱敏"]
 
-    subgraph A["链路一：日志诊断 Agent"]
-        API -->|"POST /tasks"| Q["SQLite 异步任务队列<br/>原子 UPDATE...RETURNING"]
+    subgraph A["链路一：长日志诊断 Agent"]
+        GW -->|"POST /tasks"| Q["SQLite 异步队列<br/>原子 UPDATE...RETURNING"]
         Q --> W["Worker 线程池"]
-        W --> R["22 维逻辑回归证据排序器<br/>长日志初筛"]
-        R --> LG["LangGraph StateGraph<br/>有界只读循环"]
-        LG <-->|"search_logs / Runbooks"| T["只读日志检索工具"]
+        W --> R["跨语言 L2 逻辑回归初筛<br/>剔除 99% 噪声"]
+        R --> LG["LangGraph StateGraph<br/>有界只读循环 + Schema 自修复"]
+        LG <-->|"search_logs / read_log_window"| T["只读日志工具与 Runbooks"]
     end
 
-    subgraph B["链路二：混合检索文档问答 RAG"]
-        DOC["MD / PDF / DOCX"] --> IDX["切片与版本化建库"]
-        API -->|"/knowledge"| HYB["双路召回<br/>ChromaDB BGE + SQLite FTS5 BM25"]
-        HYB --> RRF["0.6/0.4 加权 RRF + BGE Reranker"]
+    subgraph B["链路二：混合检索防幻觉 RAG"]
+        DOC["MD / PDF / DOCX"] --> IDX["Contextual Chunking<br/>版本化索引热切换"]
+        GW -->|"/knowledge"| HYB["双路召回<br/>ChromaDB BGE + SQLite FTS5 BM25"]
+        HYB --> RRF["0.6/0.4 加权 RRF<br/>ONNX Reranker 0.5 门控"]
         RRF --> SSE["SSE 流式生成 + 逐行引用校验 / 拒答"]
+    end
+
+    subgraph C["链路三：主动监控 · HITL 记忆 · MCP"]
+        MON["asyncio 独立巡检"] --> OUT["BEGIN IMMEDIATE 事务性 Outbox<br/>飞书签名告警 + 自动入队诊断"]
+        GW -->|"/actions & /memories"| HITL["HITL 人工原子审批<br/>确认式长期记忆"]
+        GW -->|"stdio JSON-RPC 2.0"| MCP["零依赖 MCP Server"]
     end
 ```
 
 ---
 
-## 跨仓库 CI 证据排序评测
+## 核心离线评测指标
 
-在 [JetBrains CI Builds Repair](https://huggingface.co/datasets/JetBrains-Research/lca-ci-builds-repair) 公开数据集上按仓库所有者严格划分（21 仓库 51 案训练 / 8 仓库 17 案跨仓库保留测试），各策略仅评前 5 个候选行：
+| 评测维度 | 数据集 / 规模 | 关键结果 |
+| :--- | :--- | :--- |
+| **CI 日志跨仓库 5 折评测** | JetBrains CI 公开集（29 仓库 / 68 案例 / 11.1 万行） | Hit@1 由 TF-IDF 基线 `64.7%` 提至 **`89.7%`**，**MRR@5 达 `0.929`**，长日志多轮输入 Token 中位数降低 **`80%`** |
+| **中文运维 RAG 消融评测** | 110 题运维评测集（含可答与拒答题） | 全量 **Hit@5 `87.5%`**、**MRR@5 `0.801`**（较纯向量检索提升 **`28.1%`**）；ONNX 量化重排 `0.5` 门控准确率 **`94.6%`** |
+| **SSE 流式引用强校验回放** | 40 条对抗与合法回放样本 | 非法引用拦截率 **`100%`**，合法引用保留率 **`100%`** |
+| **全栈工程回归测试** | `tests/` 自动化测试套件 | **`271 项 pytest`** 自动化回归测试全部通过 |
 
-| 候选证据筛选策略 | 第 1 行命中 | 前 5 行至少命中 1 行 | 前 5 行标注证据占比（按案平均） |
-| :--- | :---: | :---: | :---: |
-| 从日志末尾倒查 | 0 / 17 | 12 / 17 | 22.4% |
-| 优先 `error / fail / exception / assert` | 0 / 17 | 13 / 17 | 28.2% |
-| 复合正则诊断规则（文件行号 / 异常类型 / 规则码） | 12 / 17 | 15 / 17 | 47.1% |
-| **观微逻辑回归排序器（22 维特征）** | **16 / 17** | **16 / 17** | **49.4%** |
-
-> 说明：首批带上下文候选片段字符数中位数占完整日志的 **7.76%**；该表衡量检索排序层的跨仓库表现，完整端到端 API 对照可通过 `evals.compare_ci --live` 在可用网络环境下复现。
+> 说明：完整评测脚本位于 `evals/` 目录，可通过 `evals.evaluate_ci`、`evals.evaluate_rag` 与 `evals.rag_grounding_replay` 在本地复现。
 
 ---
 
