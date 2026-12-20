@@ -30,6 +30,10 @@ def pdf_pages(path):
 
 
 def sections(path):
+    from pathlib import Path
+    from guanwei.retrieval.source_router import validate_vector_ingest_source
+
+    path = validate_vector_ingest_source(Path(path))
     suffix = path.suffix.lower()
     if suffix == ".pdf":
         yield from pdf_pages(path)
