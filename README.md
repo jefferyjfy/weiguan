@@ -1,209 +1,182 @@
-<div align="center">
+# 观微 Agent — 多智能体故障排障与运维知识库系统
 
-# 观微 Agent · Weiguan
+面向研发 CI 构建失败与后端服务异常排障场景，提供从长日志降噪定位、本地代码变更关联排查、运维知识库混合检索到人工审批提单的完整工程实现。
 
-**集主动巡检告警、长日志故障诊断 Agent 与中文运维知识库问答于一体的工程化 AI Agent 平台**
-
-[![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Async%20API-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![LangGraph](https://img.shields.io/badge/LangGraph-StateGraph-1C3C3C?style=flat-square)](https://github.com/langchain-ai/langgraph)
-[![MCP](https://img.shields.io/badge/Protocol-MCP%20%2B%20HITL-6366F1?style=flat-square)](#personal-agent-扩展能力最小侵入模块)
-[![RAG](https://img.shields.io/badge/RAG-ChromaDB%20%2B%20BGE%20ONNX%20%2B%20BM25-FF6F00?style=flat-square)](https://www.trychroma.com/)
-[![Tests](https://img.shields.io/badge/pytest-271%20passed-16A34A?style=flat-square)](#测试与验证)
-
-在单一 FastAPI 服务中落地 **长日志分层诊断 Agent**、**双路混合检索防幻觉 RAG**、**事务性 Outbox 监控告警** 与 **零依赖 MCP / HITL 记忆闭环**，<br/>
-已通过 **271 项 pytest 自动化回归测试** 验证。
-
-</div>
+**核心技术栈**：`Python 3.12` · `FastAPI` · `LangGraph` · `PostgreSQL` · `Redis` · `Milvus` · `Git` · `BGE ONNX` · `MCP` · `Docker Compose`
 
 ---
 
-## 核心特性
+## 一、五层系统架构
 
-- **分层日志诊断与上下文压缩**：长短日志自适应路由，超长日志先经**跨语言降噪 L2 逻辑回归**零依赖初筛（单核毫秒级剔除 **99%** 噪声，使多轮诊断输入 Token 中位数降低 **80%**），再由 `LangGraph StateGraph` 编排只读检索与行窗回查、Schema 校验自修复并隔离 Prompt 注入。
-- **垂直中文 RAG 与分层防幻觉**：离线支持 Markdown / PDF / Word 解析、**Contextual Chunking** 与版本化索引热切换；在线融合 **ChromaDB + BGE** 与 **SQLite FTS5 BM25**（`0.6 / 0.4` 加权 RRF）并经 **BGE Reranker（ONNX 量化）0.5 置信度门控**精排（门控准确率 **94.6%**），生成层经独立核验与 **SSE 逐行引用强校验**，证据不足显式拒答。
-- **主动巡检告警、HITL 记忆与 MCP Server**：基于 `asyncio` 独立巡检与 SQLite 部分唯一索引维护故障状态机，`BEGIN IMMEDIATE` 事务性 Outbox 原子落盘故障建单、自动入队诊断与**飞书 HMAC-SHA256 签名**卡片告警；内置经 **HITL 人工原子审批**才落库的确认式长期记忆，并封装零依赖 **MCP Server**（JSON-RPC 2.0 stdio）供外部 IDE Agent 安全挂载。
-- **高可靠异步队列与生产级安全防线**：基于 `FastAPI + SQLite` 原子 `UPDATE ... RETURNING` 实现多线程队列、启动中断回收及脱敏前 SHA-256 `Idempotency-Key` 幂等防重（409 冲突拦截）；同步落地网关 HMAC 鉴权、滚动限流、日预算与 `model.pause` 熔断降级，以及**跨多行私钥/JSON 物理行号零偏移**全链路密钥脱敏与审计日志。
-
----
-
-## 系统架构
+系统按职责清晰划分为前端交互与离线评测、应用网关、多智能体协作、知识检索与工具、数据存储与异步队列五层：
 
 ```mermaid
-flowchart LR
-    U["Web UI / CLI / REST / MCP Client"] --> GW["FastAPI 网关<br/>HMAC鉴权 · 限流 · 幂等 · 脱敏"]
-
-    subgraph A["链路一：长日志诊断 Agent"]
-        GW -->|"POST /tasks"| Q["SQLite 异步队列<br/>原子 UPDATE...RETURNING"]
-        Q --> W["Worker 线程池"]
-        W --> R["跨语言 L2 逻辑回归初筛<br/>剔除 99% 噪声"]
-        R --> LG["LangGraph StateGraph<br/>有界只读循环 + Schema 自修复"]
-        LG <-->|"search_logs / read_log_window"| T["只读日志工具与 Runbooks"]
+flowchart TB
+    subgraph L1["第一层：前端交互与离线评测层"]
+        WEB["Web 诊断台 / 监控面板 / SSE 事件流"]
+        CLI["命令行工具 / JSON-RPC MCP 服务"]
+        EVAL["离线评测数仓 / 故障测试集与执行轨迹回放"]
     end
 
-    subgraph B["链路二：混合检索防幻觉 RAG"]
-        DOC["MD / PDF / DOCX"] --> IDX["Contextual Chunking<br/>版本化索引热切换"]
-        GW -->|"/knowledge"| HYB["双路召回<br/>ChromaDB BGE + SQLite FTS5 BM25"]
-        HYB --> RRF["0.6/0.4 加权 RRF<br/>ONNX Reranker 0.5 门控"]
-        RRF --> SSE["SSE 流式生成 + 逐行引用校验 / 拒答"]
+    subgraph L2["第二层：应用网关与安全容错层"]
+        GW["FastAPI 异步网关 / 身份与权限校验"]
+        WH["GitHub Webhook 构建失败 HMAC 验签"]
+        RG["Redis 滑动窗口限流 / 重复告警防抖 / Idempotency-Key 幂等防重"]
+        RED["保留原始换行数的多行密钥脱敏"]
     end
 
-    subgraph C["链路三：主动监控 · HITL 记忆 · MCP"]
-        MON["asyncio 独立巡检"] --> OUT["BEGIN IMMEDIATE 事务性 Outbox<br/>飞书签名告警 + 自动入队诊断"]
-        GW -->|"/actions & /memories"| HITL["HITL 人工原子审批<br/>确认式长期记忆"]
-        GW -->|"stdio JSON-RPC 2.0"| MCP["零依赖 MCP Server"]
+    subgraph L3["第三层：多智能体协同编排层"]
+        DEN["多语言日志模板去重与异常堆栈提取"]
+        LA["日志分析子 Agent"]
+        GA["Git 代码变更比对子 Agent"]
+        KA["知识库检索子 Agent"]
+        SUP["LangGraph 主控汇总节点"]
+        HITL["高危动作工单草稿与人工确认审批"]
     end
+
+    subgraph L4["第四层：知识检索与外部工具层"]
+        SR["三路数据源分流路由器 + 源码入库拦截"]
+        HYB["BM25 + BGE 向量 RRF 混合召回 / ONNX Reranker 阈值过滤"]
+        GRD["SSE 输出前逐句原文引用核对"]
+        EXT["本地只读日志与 Git 工具 / GitHub Issues API / 飞书卡片通知"]
+    end
+
+    subgraph L5["第五层：数据存储与异步队列层"]
+        PG["PostgreSQL 业务库 / 本地消息表 / SKIP LOCKED 行锁队列 / 步骤检查点"]
+        RD["Redis 限流状态与常见报错缓存"]
+        MV["Milvus 向量库 + 本地全文索引"]
+        MEM["按报错特征检索的历史确认经验库"]
+    end
+
+    WEB & CLI --> GW
+    WH --> GW
+    GW --> RG --> RED
+    RED --> PG
+    PG -->|"事务外执行大模型调用"| DEN
+    DEN --> LA & GA & KA
+    LA & GA & KA --> SUP
+    KA --> SR --> HYB --> GRD
+    LA & GA --> EXT
+    SUP --> HITL --> EXT
+    HITL --> MEM
+    HYB <--> MV
+    RG <--> RD
+    EVAL -.->|"量化评估检索召回 / 工具调用 / 排障根因准确率"| L3 & L4
 ```
 
+### 各层核心工程设计
+
+1. **第一层：前端交互与离线评测层**
+   - 提供浏览器诊断页面、实时巡检监控台、`CLI` 本地诊断入口，以及符合 `JSON-RPC 2.0 stdio` 规范的 `MCP` 服务，方便 `Cursor` 或 `Claude Desktop` 直接调用排障、任务状态查询与工单确认能力。
+   - 内置离线评测数仓与执行轨迹回放管线，自动统计检索召回率、工具调用准确率与排障根因准确率。
+2. **第二层：应用网关与安全容错层**
+   - 利用 `Redis` 原子 `Lua` 脚本实现毫秒级滑动窗口限流与 `Idempotency-Key` 接口幂等锁，利用 `SET NX EX` 对突发重复构建失败与巡检告警做防抖抑制，并缓存高频常见报错结果。
+   - 提供 `POST /webhooks/github` 接口校验 `X-Hub-Signature-256` 签名并将失败流水线自动入队。
+   - 全链路采用保留原始换行数的多行密钥脱敏算法，清理私钥块、`Bearer Token`、数据库连接串与 `Cookie` 时不改变日志物理行号，保证后续行号引用前后一致。
+3. **第三层：多智能体协同编排层**
+   - 针对上万行多语言构建与服务日志刷屏严重的问题，先做日志模板聚类去重与多语言异常堆栈提取，过滤约 `99%` 无关刷屏输出，将模型输入 `Token` 减少约 `80%`，并抽出候选报错文件路径与异常符号。
+   - 基于 `LangGraph StateGraph` 并行调度日志分析、`Git` 代码变更比对与知识库检索三个子 `Agent` 分头排查，最后由主控节点汇总输出根因定位、精确行号引用与修复建议。
+   - 高风险外部操作先生成待确认草稿，经人工审批通过后才真正执行，避免模型误操作外部系统。
+4. **第四层：知识检索与外部工具层**
+   - 针对业务代码频繁提交导致向量库过期污染的问题，通过三路数据源分流路由器按数据类型分开检索：实时服务与故障状态查 `PostgreSQL`，最新源码与最近提交 `Diff` 读本地 `Git` 并禁止纯源码文件写入向量库，固定排障手册与事故复盘文档走 `Milvus`。
+   - 结合 `BM25` 与 `BGE` 向量做 `RRF` 混合召回，经本地 `BGE ONNX Reranker` 重排和 `0.5` 分数阈值过滤拦截超纲问题，并在 `SSE` 流式下发前逐句核对原文引用，杜绝胡编运维命令。
+   - 工单草稿经人工确认后，通过 `httpx` 调用 `GitHub Issues API` 创建带脱敏报错行号证据的 `Issue`，支持触发探针复查自动推进故障单恢复，并同步写入长期经验库。
+5. **第五层：数据存储与异步队列层**
+   - 在 `PostgreSQL` 中利用部分唯一索引防止同一服务重复建活跃故障单，并通过本地消息表在同一数据库事务内写入故障记录、诊断任务与待发飞书告警。
+   - 基于 `SELECT ... FOR UPDATE SKIP LOCKED` 实现多 `Worker` 行锁异步队列；严格将耗时的模型推理移出数据库事务外执行，避免长调用占满数据库连接池。
+   - 每完成一个编排步骤即在短事务内写入 `task_checkpoints` 与 `task_events`，支持服务重启后从上次完成步骤断点恢复，并通过 `GET /tasks/{task_id}/events` 支持 `Last-Event-ID` 历史事件补发与 `SSE` 断线重连。当本地离线开发或跑单测未启动外部容器时，自动回退至开启 `WAL` 模式的 `SQLite` 与内存限流器。
+
 ---
 
-## 核心离线评测指标
+## 二、离线评测与验证结果
 
-| 评测维度 | 数据集 / 规模 | 关键结果 |
+| 评测模块 | 测试集规模 | 实测结果 |
 | :--- | :--- | :--- |
-| **CI 日志跨仓库 5 折评测** | JetBrains CI 公开集（29 仓库 / 68 案例 / 11.1 万行） | Hit@1 由 TF-IDF 基线 `64.7%` 提至 **`89.7%`**，**MRR@5 达 `0.929`**，长日志多轮输入 Token 中位数降低 **`80%`** |
-| **中文运维 RAG 消融评测** | 110 题运维评测集（含可答与拒答题） | 全量 **Hit@5 `87.5%`**、**MRR@5 `0.801`**（较纯向量检索提升 **`28.1%`**）；ONNX 量化重排 `0.5` 门控准确率 **`94.6%`** |
-| **SSE 流式引用强校验回放** | 40 条对抗与合法回放样本 | 非法引用拦截率 **`100%`**，合法引用保留率 **`100%`** |
-| **全栈工程回归测试** | `tests/` 自动化测试套件 | **`271 项 pytest`** 自动化回归测试全部通过 |
-
-> 说明：完整评测脚本位于 `evals/` 目录，可通过 `evals.evaluate_ci`、`evals.evaluate_rag` 与 `evals.rag_grounding_replay` 在本地复现。
+| 多语言 CI 日志降噪与证据提取 | JetBrains CI 公开集 29 个仓库 / 68 个故障案例 / 11.1 万行 | 过滤约 `99%` 无关日志，输入 `Token` 减少约 `80%`，`Hit@1` 达 `89.7%`，`MRR@5` 达 `0.929` |
+| 运维知识库混合检索与拒答门控 | 110 道运维问答评测集，含精确术语、语义改写与超纲拒答题 | 混合召回 `Hit@5` 达 `87.5%`，`ONNX Reranker` `0.5` 阈值超纲拒答准确率达 `94.6%` |
+| SSE 流式原文引用核验 | 40 条合法与伪造引用对抗样本 | 伪造引用拦截率 `100%`，合法引用保留率 `100%` |
+| 真实故障测试集与执行轨迹回放 | `evals/trajectory_replay.py` 多语言构建与后端运维故障集 | 量化评估检索召回率、工具调用准确率、排障根因准确率与多行脱敏行号一致性 |
 
 ---
 
-## 项目结构
+## 三、目录结构
 
 ```text
 weiguan/
+├── docker-compose.yml              # PostgreSQL + Redis + Milvus + Guanwei 容器编排
+├── pyproject.toml                  # 项目依赖与打包配置
+├── .env.example                    # 环境变量配置模板
 ├── guanwei/
-│   ├── main.py              # 本地 FastAPI 服务启动入口
-│   ├── config.py            # 路径、模型、并发与预算参数
-│   ├── interfaces/          # Web 页面、REST/SSE 接口与 CLI
-│   ├── tasks/               # Worker 线程池与启动生命周期管理
-│   ├── agent/               # LangGraph 编排器、提示词与流式引用校验
-│   ├── memory/              # 单次调查状态定义
-│   ├── tools/               # 只读日志检索工具与执行器
-│   ├── retrieval/           # 混合检索（RRF/Rerank）、Runbooks 与 CI 排序器
-│   ├── ingestion/           # MD / PDF / DOCX 解析切片与版本化建库
-│   ├── models/              # OpenAI 客户端与本地 BGE 模型封装
-│   └── storage/             # SQLite 任务存储与 ChromaDB 索引管理
-├── evals/                   # CI 数据准备、训练与跨仓库评测脚本
-├── examples/                # 示例知识库文档与 CI 日志样例
-├── scripts/                 # 模型下载、索引检查与本地密钥配置
-└── tests/                   # 自动化回归测试
+│   ├── main.py                     # 本地服务启动入口
+│   ├── config.py                   # 环境配置与运行参数
+│   ├── interfaces/                 # FastAPI 路由、SSE 断线重连、GitHub Webhook、MCP 服务与前端页面
+│   ├── security/                   # Redis Lua 限流防抖幂等、权限网关、多行保行号脱敏与审计
+│   ├── agent/                      # LangGraph 多智能体编排、子 Agent、人工审批执行与引用核对
+│   ├── retrieval/                  # 三路数据源路由、多语言日志去重堆栈提取、BM25+Milvus 混合检索
+│   ├── tools/                      # 本地只读日志检索、行窗读取与 Git 代码变更比对工具
+│   ├── storage/                    # PostgreSQL 生产存储引擎、SQLite WAL 本地引擎与 Milvus 向量存储
+│   ├── tasks/                      # 事务外大模型执行 Worker、步骤断点保存与重启恢复生命周期
+│   ├── monitoring/                 # 周期性健康探针、时间窗多行堆栈采集、故障状态机与飞书告警分发
+│   ├── memory/                     # 多智能体运行态与按报错特征检索的历史经验库
+│   └── ingestion/                  # Markdown / PDF / Word 文档解析切片与版本化索引构建
+├── examples/
+│   ├── monitor.json                # 外部服务巡检配置模板
+│   └── knowledge/                  # 生产运维与多语言构建排障手册语料库
+├── evals/                          # 五步离线评测数仓、轨迹回放管线、CI 与 RAG 评测脚本
+└── tests/                          # 全链路 pytest 自动化单元测试与集成测试
 ```
 
 ---
 
-## 快速开始（Windows PowerShell）
+## 四、快速启动
 
-### 1. 启动日志诊断服务
+### 方式一：使用 Docker Compose 启动完整五层环境
+
+复制 `.env.example` 为 `.env` 并填入模型密钥与可选的 GitHub / 飞书配置，一键拉起 `PostgreSQL 16`、`Redis 7`、`Milvus 2.5` 与观微服务：
+
+```bash
+cp .env.example .env
+docker compose up -d
+```
+
+服务就绪后访问 `http://127.0.0.1:8000` 打开排障工作台，访问 `http://127.0.0.1:8000/monitor` 查看巡检与故障面板。
+
+### 方式二：本地 Python 虚拟环境开发与离线验证
+
+本地未启动外部 `PostgreSQL`、`Redis` 或 `Milvus` 容器时，系统自动切换至本地 `SQLite WAL` 与内存后备引擎，可直接运行完整单测与预览流程：
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m guanwei.ingestion.build_index examples/knowledge
 .\Start-Agent.cmd
 ```
 
-启动后浏览器自动打开 <http://127.0.0.1:8000/>：
-- **本地预览（免费）**：选择内置 CI 示例并提交预览，即可查看排序器筛选出的候选证据与行号；也可在虚拟环境中执行 `python -m guanwei.interfaces.cli --dry-run`。
-- **正式诊断（调用模型）**：配置环境变量 `OPENAI_API_KEY`（或运行 `python -m scripts.set_local_key` 本地隐藏输入），并通过 `OPENAI_MODEL` 指定模型。默认启动 10 个 Worker 线程，可通过 `AGENT_WORKER_COUNT` 或 `--task-workers` 调整。
-
-## 启用运维监控
-
-复制[飞书监控示例](examples/monitor.json)，将目标的 `url` 改为业务健康检查地址。以下命令在仓库根目录执行，输入的机器人 Webhook 仅供当前进程及其子进程使用。
-
-```powershell
-Copy-Item examples/monitor.json monitor.json
-notepad monitor.json
-$env:GUANWEI_FEISHU_WEBHOOK_URL = [System.Net.NetworkCredential]::new('', (Read-Host '飞书机器人 Webhook' -AsSecureString)).Password
-.\Start-Agent.cmd --monitor-config monitor.json
-```
-
-启动器会打开监控页，默认地址为 <http://127.0.0.1:8000/monitor>。若其他程序占用 8000，会自动尝试 8010。也可以用 `--port` 指定端口。若要更换正在运行的观微配置，先退出原进程再启动。每个目标独立巡检，示例在每次探测结束后等待 30 秒再检查。连续失败 3 次建立一条故障，持续失败沿用同一条记录，随后连续成功 2 次发送恢复通知。2xx 表示端点响应正常，重定向及其他状态码算作失败。
-
-| 需求 | 配置与结果 |
-| --- | --- |
-| 收集定位证据 | 在目标中添加 `"log_file": "logs/orders.log"`。相对路径以配置文件所在目录为准，使用监控主机能读取的 UTF-8 应用日志。失败时从末尾 16 KiB 最多摘取 3 条错误线索。时间和因果关系仍需结合业务确认。 |
-| 接收飞书告警 | 示例选择飞书群自定义机器人，可用“观微”作关键词。群里只发目标、告警类型、时间、故障与通知编号、探测状态和可选详情链接。启用机器人签名校验时，通过环境变量 `GUANWEI_FEISHU_SIGNING_SECRET` 提供对应密钥。本机演练可选 `"notification_channel": "log"`。 |
-| 从消息认领故障 | 将 `monitor_url` 填为值班人能访问的监控页，例如 `https://ops.example.org/monitor`。飞书卡片中的“查看故障”会打开对应记录。保留 `null` 时发送文字通知，仍可在观微网页认领。 |
-| 提醒未认领的故障 | `reminder_after_seconds` 默认 300，从故障首条通知成功投递时起算。同一故障只创建一条提醒记录，等待发送的提醒会在认领或恢复时取消。设为 0 可关闭新提醒。 |
-| 自动调用现有 Agent | 将 `live_diagnosis` 设为 `true`，并配置可用的模型和凭据。每次新故障入队一个诊断任务，模型可搜索本次采集的证据；在监控页打开任务查看结果。默认关闭，基础巡检和告警可独立运行。 |
-| 长期值守 | 在常开主机上安装 [systemd 服务](examples/monitor-service.md)，支持开机启动和异常退出后重启。整个应用使用单个 Uvicorn 进程。 |
-
-本机模式允许手填显示名。团队模式下，值班人登录后点“我来处理”，服务端以登录身份记录首位认领人和时间。认领后继续巡检，达到恢复阈值才关闭故障。
-
-目标名称用于关联同一服务的历次故障。故障、诊断任务编号和待发通知均保存在项目的 SQLite 中，启动时自动升级旧监控表。发送失败会退避重试，恢复通知沿用故障触发时的渠道。关闭飞书渠道时，待发飞书通知会保留到重新启用。已交给飞书的请求可能在认领后到达；若对端已接收但确认中断，可能收到同一通知编号的重发。服务重启后巡检继续，受到中断的模型任务标为失败，可在任务详情核对。可参考[飞书自定义机器人指南](https://open.feishu.cn/document/client-docs/bot-v3/add-custom-bot?lang=zh-CN)。
-
-## 权限和安全配置
-
-默认使用本机模式，只接受回环连接和本地主机名，拒绝带代理转发头的请求。共享使用时，通过已有的企业单点登录网关提供 HTTPS 入口。部署步骤如下。
-
-1. 复制 `examples/access.json` 为 `access.json`，把示例用户名换成网关认证后给出的稳定账号，服务名称与监控配置的 `targets[].name` 完全一致。`view` 可看该服务及其诊断，`claim` 可看并认领，`*` 表示所有服务。`knowledge: true` 可访问整个共享知识库。个人提交的任务及订阅流归提交人，旧版无主的手动任务仅在本机模式可读。
-2. 在观微服务设置 `GUANWEI_ACCESS_CONFIG` 指向该文件，同时在服务和网关的受保护配置中设置同一份随机 `GUANWEI_PROXY_TOKEN`（至少 32 个可见 ASCII 字符）。只配置其中一项会阻止启动。修改名单或轮换密钥后重启服务。
-3. 网关完成身份认证后，用认证系统给出的账号覆盖 `X-Forwarded-User`，用网关密钥覆盖 `X-Guanwei-Proxy-Token`。覆盖客户端提供的同名头，保留外部 Host 和可信的 HTTPS 协议信息，使浏览器同源校验通过。后端继续监听回环地址，仅由同机网关连接，密钥留在服务器端。值班人员通过网关打开监控页。参考 [NGINX 认证子请求](https://nginx.org/en/docs/http/ngx_http_auth_request_module.html)。
-
-诊断工具只读当前任务已脱敏的日志。`search_logs` 按字面子串搜索，`read_log_window` 按物理行号读取上下文，半径默认 10 行、最大 20 行，每行最多显示 500 个字符。两种工具共用三次调用额度。监测目标和本地日志路径由管理员在监控配置中指定。手动任务、监控证据和知识问答的模型输入使用统一脱敏规则，识别常见的口令字段、Authorization、Cookie、Webhook 和私钥。历史任务在读取时过滤，既有数据库文件和备份不会被批量改写。业务自定义秘密格式需要增加规则与测试。
-
-| 运行控制 | 默认行为 |
-| --- | --- |
-| 提交限流 | 每个身份滚动 60 秒内共可提交 30 次任务或知识请求；通过 `GUANWEI_SUBMITS_PER_MINUTE` 调整。 |
-| 模型调用预算 | 每个身份每天 100 次，全局每天 1,000 次，按 UTC 零点重置。通过 `GUANWEI_MODEL_DAILY_CALLS` 和 `GUANWEI_MODEL_GLOBAL_DAILY_CALLS` 调整。自动诊断按监控目标计数，工具返回后再次请求模型也消耗次数。 |
-| 暂停模型 | 在任务数据库同目录创建空文件 `model.pause`（默认 `.cache/model.pause`），即可暂停后续模型请求，删除后恢复。也可用 `GUANWEI_MODEL_DISABLED=1` 启动。正在执行的模型请求可继续完成，基础探测与告警继续工作。 |
-| 查审计记录 | 在项目环境运行 `python -m guanwei.security.audit --last 20`，可查看任务、知识检索、模型与工具、故障查看与认领、通知送达等操作的时间、身份、动作和资源编号。记录保存在本地 SQLite。 |
-| Linux 服务隔离 | 服务模板使用专用账户、禁止提权、只读项目目录和可写缓存。监测与诊断共享该服务的权限。详见[部署说明](examples/monitor-service.md)。 |
-
-### 2. 启用混合检索文档问答
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -e ".[knowledge]"
-.\.venv\Scripts\python.exe -m scripts.setup_knowledge
-.\.venv\Scripts\python.exe -m guanwei.ingestion.build_index examples/knowledge
-```
-
-打开 <http://127.0.0.1:8000/knowledge>，可试问「数据库连接池耗尽时应该检查哪些指标？」：
-- **仅检索**：返回双路召回融合及 BGE 精排后的来源片段与出处。
-- **生成回答**：以 SSE 流式返回逐行带引用编号的结论；证据不足时显式拒答。
-
-调用 `POST /tasks` 时可带 `Idempotency-Key`。同一用户以相同键和内容重试时返回原任务号，修改输入会返回 HTTP 409。
-
-### 公开错误日志
-
-在仓库根目录运行以下命令导入公开日志数据与本地验证：
-
-```powershell
-.\.venv\Scripts\python.exe -m guanwei.ingestion.public_logs
-.\.venv\Scripts\python.exe -m evals.evaluate_ci --source .cache/public_logs/logchunks-python.json
-.\.venv\Scripts\python.exe -m guanwei.interfaces.cli --dry-run --log-file .cache/public_logs/loghub/Zookeeper_2k.log --start-line 545 --end-line 553
-```
-
 ---
 
-## 测试与验证
+## 五、关键接口与评测命令
+
+### 1. 核心 HTTP 与 MCP 接口
+
+- `POST /tasks`：提交构建或服务日志排障任务，支持 `Idempotency-Key` 请求头幂等防重。
+- `GET /tasks/{task_id}/events`：订阅任务执行步骤与最终诊断结果，支持 `Last-Event-ID` 断线重连补发历史步骤事件。
+- `POST /webhooks/github`：接收 GitHub Actions 构建失败事件，完成 `X-Hub-Signature-256` 验签与 `Redis` 防抖后自动入队排障。
+- `GET /actions` 与 `POST /actions/{action_id}/approve`：查看高置信诊断生成的工单草稿，人工确认后真实调用 `GitHub Issues API` 提单或触发探针复查，并将根因沉淀至长期经验库。
+- `python -m guanwei.interfaces.mcp_server`：以标准 `JSON-RPC 2.0 stdio` 模式运行 `MCP` 服务，对外提供知识检索、日志预览、监控查询、任务提交、进度查询与工单审批工具。
+
+### 2. 运行测试套件与离线评测管线
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -e ".[test,graph,knowledge,train]"
+# 运行全量 pytest 单元测试与集成测试
 .\.venv\Scripts\python.exe -m pytest -q
+
+# 运行真实故障测试集与执行轨迹回放评测
+.\.venv\Scripts\python.exe -m evals.trajectory_replay
+
+# 构建五步离线评测数仓并检查漏斗报告
+.\.venv\Scripts\python.exe -m evals.data_warehouse
+
+# 运行 CI 日志排序评测与 RAG 引用核验回放
 .\.venv\Scripts\python.exe -m evals.evaluate_ci
-.\.venv\Scripts\python.exe -m evals.compare_ci --case 108
-npm ci
-npm run lint
+.\.venv\Scripts\python.exe -m evals.rag_grounding_replay
 ```
-
-### 运维知识库离线评测
-
-```powershell
-.\.venv\Scripts\python.exe -m evals.prepare_rag_corpus
-.\.venv\Scripts\python.exe -m evals.build_rag_index
-.\.venv\Scripts\python.exe -m evals.rag_gold
-.\.venv\Scripts\python.exe -m evals.evaluate_rag --workers 3
-```
-
----
-
-## Personal Agent 扩展能力（最小侵入模块）
-
-- **标准 MCP Server（`guanwei/interfaces/mcp_server.py`）**：基于零额外依赖的 JSON-RPC 2.0 stdio 实现 Model Context Protocol，直接暴露 `search_knowledge`、`preview_ci_log`、`get_monitor_status`、`submit_diagnosis` 四个工具，支持 Cursor、Claude Desktop 等外部个人智能体直接挂载；所有输出均经过脱敏并写入审计日志。运行方式：`python -m guanwei.interfaces.mcp_server`。
-- **跨任务长期记忆（`guanwei/memory/long_term.py`）**：在独立 SQLite 表 `agent_memories` 中仅沉淀**经人工确认的根因或显式运维偏好**（防止未核实幻觉自我污染记忆库）。通过 `GET/POST /memories` 管理，并在后台 Worker 诊断同服务或同操作人任务时按需召回 Top 3 脱敏历史参考。
-- **Human-in-the-loop（HITL）审批闭环（`guanwei/agent/actions.py`、`guanwei/interfaces/actions_api.py`）**：对白名单建议动作（`rerun_probe`、`save_confirmed_memory`、`create_ticket_draft`）采用 `pending → approved → executed/failed` 严格单向状态机，通过 `POST /actions` 提案、`POST /actions/{id}/approve` 与 `/reject` 审批；批准阶段在 SQLite `BEGIN IMMEDIATE` 事务中原子抢占状态，杜绝并发重复执行并全程落审计。
-
-> 运行时产生的任务数据库、版本化索引与下载模型保存在 `.cache/`，本地凭证保存在 `.secrets/`（均已纳入 `.gitignore`）。

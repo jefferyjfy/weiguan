@@ -1,9 +1,10 @@
-"""Minimal-intrusion Model Context Protocol (MCP) stdio server for Guanwei Agent.
+"""Model Context Protocol (MCP) stdio server for Guanwei Agent.
 
-Exposes Guanwei's existing read-only retrieval, local CI log preview, monitoring
-snapshot, and idempotent task submission over standard JSON-RPC 2.0 stdio so
-external personal agents or IDEs (e.g. Cursor, Claude Desktop) can mount Guanwei
-without modifying any core business logic.
+Exposes Guanwei's hybrid operations knowledge retrieval, local CI log preview,
+monitoring status snapshot, asynchronous diagnosis submission, task status &
+checkpoint query, and human-in-the-loop ticket confirmation over standard
+JSON-RPC 2.0 stdio so external IDE agents (e.g. Cursor, Claude Desktop) can
+integrate safely with full credential redaction and audit logging.
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from guanwei.agent import actions as hitl_actions
 from guanwei.config import DB, MAX_CI_LOG_CHARS, MAX_CONTEXT_CHARS
 from guanwei.monitoring import store as monitor_store
 from guanwei.retrieval.ci_context import prepare_ci_context
@@ -22,14 +24,14 @@ from guanwei.storage import database, task_store
 from guanwei.storage.knowledge_index import ROOT as KNOWLEDGE_ROOT
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "guanwei-agent", "version": "1.0.0"}
+SERVER_INFO = {"name": "guanwei-agent", "version": "1.1.0"}
 
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "search_knowledge",
         "description": (
-            "Search the local Chinese operations knowledge base using hybrid "
-            "ChromaDB (HNSW) + SQLite FTS5 (BM25), weighted RRF, and BGE Reranker gating."
+            "Search the Chinese operations knowledge base using hybrid "
+            "vector + BM25 RRF retrieval and ONNX BGE Reranker score gating."
         ),
         "inputSchema": {
             "type": "object",
@@ -49,8 +51,8 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "preview_ci_log",
         "description": (
-            "Compress a long CI/service log locally using the zero-dependency L2 "
-            "logistic ranker and return numbered high-signal evidence lines without calling an LLM."
+            "Denoise a long CI/service log locally and return line-numbered "
+            "exception stacktraces and high-signal evidence without calling an LLM."
         ),
         "inputSchema": {
             "type": "object",
@@ -86,7 +88,7 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "submit_diagnosis",
         "description": (
-            "Enqueue an asynchronous log diagnosis task into Guanwei's SQLite queue "
+            "Enqueue an asynchronous incident diagnosis task into Guanwei's queue "
             "with credential redaction and optional Idempotency-Key deduplication."
         ),
         "inputSchema": {
@@ -104,6 +106,70 @@ TOOLS: list[dict[str, Any]] = [
                 },
             },
             "required": ["question", "log"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_task_status",
+        "description": (
+            "Query the execution state, saved step checkpoints, and redacted diagnosis result "
+            "of a submitted troubleshooting task."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "task_id": {"type": "string", "minLength": 1, "description": "Task identifier returned by submit_diagnosis."},
+            },
+            "required": ["task_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "list_pending_tickets",
+        "description": "List human-in-the-loop pending or executed ticket drafts and remediation actions.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "state": {
+                    "type": "string",
+                    "enum": ["pending", "approved", "rejected", "executed", "failed"],
+                    "description": "Optional state filter (defaults to pending).",
+                },
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 20,
+                    "description": "Maximum number of actions to return.",
+                },
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "confirm_ticket_action",
+        "description": (
+            "Approve or reject a pending ticket draft or probe-recheck action. "
+            "Approving a ticket draft creates a redacted GitHub Issue (or local ticket) "
+            "and records the confirmed root cause into the error-signature experience base."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action_id": {"type": "string", "minLength": 1, "description": "Pending action ID to decide."},
+                "decision": {
+                    "type": "string",
+                    "enum": ["approve", "reject"],
+                    "default": "approve",
+                    "description": "Operator decision ('approve' or 'reject').",
+                },
+                "decided_by": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Optional operator identifier confirming the action.",
+                },
+            },
+            "required": ["action_id"],
             "additionalProperties": False,
         },
     },
@@ -200,8 +266,66 @@ class MCPServer:
                 self._audit("mcp.submit_diagnosis", task_id)
                 return {"task_id": task_id, "state": "queued"}, False
 
+            if name == "get_task_status":
+                task_id = args.get("task_id")
+                if not isinstance(task_id, str) or not task_id.strip():
+                    return {"error": "task_id must be a non-empty string."}, True
+                clean_id = task_id.strip()
+                database.initialize(self.db_path)
+                task = task_store.lookup(clean_id, self.db_path)
+                if task is None:
+                    return {"error": f"Unknown task: {clean_id}"}, True
+                checkpoints = task_store.get_checkpoints(self.db_path, clean_id)
+                self._audit("mcp.get_task_status", clean_id)
+                return redact_data({
+                    "task_id": clean_id,
+                    "state": task["state"],
+                    "worker": task["worker"],
+                    "completed_steps": list(checkpoints.keys()),
+                    "checkpoints": checkpoints,
+                    "result": task["result"],
+                }), False
+
+            if name == "list_pending_tickets":
+                state = args.get("state", "pending")
+                if state is not None and (not isinstance(state, str) or state not in hitl_actions.VALID_STATES):
+                    return {"error": "Invalid action state filter."}, True
+                limit = args.get("limit", 20)
+                if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+                    return {"error": "limit must be an integer between 1 and 100."}, True
+                items = hitl_actions.list_actions(self.db_path, state=state, limit=limit)
+                self._audit("mcp.list_pending_tickets", state or "*")
+                return redact_data({"actions": items}), False
+
+            if name == "confirm_ticket_action":
+                action_id = args.get("action_id")
+                if not isinstance(action_id, str) or not action_id.strip():
+                    return {"error": "action_id must be a non-empty string."}, True
+                decision = args.get("decision", "approve")
+                if decision not in {"approve", "reject"}:
+                    return {"error": "decision must be 'approve' or 'reject'."}, True
+                decided_by = args.get("decided_by") or self.actor
+                if not isinstance(decided_by, str) or not decided_by.strip():
+                    return {"error": "decided_by must be a non-empty string."}, True
+
+                clean_action_id = action_id.strip()
+                if decision == "approve":
+                    outcome = hitl_actions.approve_and_execute(self.db_path, clean_action_id, decided_by.strip())
+                else:
+                    outcome = hitl_actions.reject(self.db_path, clean_action_id, decided_by.strip())
+                if outcome is None:
+                    return {"error": f"Unknown action: {clean_action_id}"}, True
+                self._audit(f"mcp.confirm_ticket.{decision}", clean_action_id)
+                return redact_data(outcome), False
+
             return {"error": f"Unknown tool: {name}"}, True
-        except (task_store.IdempotencyConflict, limits.RateLimited, ValueError, FileNotFoundError) as exc:
+        except (
+            task_store.IdempotencyConflict,
+            hitl_actions.ActionConflict,
+            limits.RateLimited,
+            ValueError,
+            FileNotFoundError,
+        ) as exc:
             return {"error": redact(str(exc))}, True
         except Exception as exc:
             return {"error": f"Tool execution failed ({type(exc).__name__})."}, True
