@@ -1,4 +1,5 @@
 import json
+from guanwei.tools.git_inspector import inspect_git_file_or_blame, inspect_git_recent_diff
 from guanwei.tools.log_search import SearchArgumentError, read_log_window, search_logs
 
 try:
@@ -17,7 +18,8 @@ def _unique_fields(pairs):
 
 
 def _arguments(call, name, fields):
-    if call.name != name:
+    allowed_names = name if isinstance(name, (set, frozenset, tuple)) else {name}
+    if call.name not in allowed_names:
         raise ValueError("Unexpected tool request")
     try:
         arguments = json.loads(call.arguments, object_pairs_hook=_unique_fields)
@@ -46,6 +48,36 @@ def execute_search(call, log):
 
     scoped_search = make_search_tool(log)
     return query, scoped_search.invoke({"query": query})
+
+
+def execute_git_file_or_blame(call, repo_path, *, commit_sha=None):
+    arguments = _arguments(
+        call,
+        {"inspect_git_file_or_blame", "inspect_git_File_or_blame"},
+        {"file_path", "center_line", "radius"},
+    )
+    evidence = inspect_git_file_or_blame(
+        repo_path,
+        arguments["file_path"],
+        center_line=arguments["center_line"],
+        radius=arguments["radius"],
+        commit_sha=commit_sha,
+    )
+    return arguments, evidence
+
+
+def execute_git_recent_diff(call, repo_path, *, commit_sha=None):
+    arguments = _arguments(call, "inspect_git_recent_diff", {"file_path", "max_commits"})
+    file_path = arguments["file_path"]
+    if not isinstance(file_path, str):
+        raise SearchArgumentError("invalid_type", "The file_path field must be a string.")
+    evidence = inspect_git_recent_diff(
+        repo_path,
+        file_path=file_path.strip() or None,
+        commit_sha=commit_sha,
+        max_commits=arguments["max_commits"],
+    )
+    return arguments, evidence
 
 
 def make_search_tool(log):

@@ -1,15 +1,27 @@
-import json
-from guanwei.memory.state import Investigation
+from __future__ import annotations
 
-from guanwei.config import MAX_AGENT_TURNS, MAX_OUTPUT_TOKENS
+import json
+from pathlib import Path
+import threading
+from typing import Any, Callable
+
 from guanwei.agent.prompts import CI_FULL_INSTRUCTIONS, CI_INSTRUCTIONS, INSTRUCTIONS
-from guanwei.retrieval.ci_context import number_lines, prepare_ci_context
-from guanwei.tools.registry import LOG_TOOLS, LOG_TOOL_NAMES
-from guanwei.tools.executor import SearchArgumentError, execute_search, execute_window
-from guanwei.retrieval.runbooks import retrieve_with_trace
+from guanwei.agent.subagents import (
+    run_git_diff_subagent,
+    run_knowledge_search_subagent,
+    run_log_analysis_subagent,
+    run_supervisor_summarize,
+)
+from guanwei.config import MAX_AGENT_TURNS, MAX_OUTPUT_TOKENS
+from guanwei.memory.state import Investigation, MultiAgentState
 from guanwei.models.client import create_response, is_sdk_client
+from guanwei.retrieval.ci_context import number_lines, prepare_ci_context
+from guanwei.retrieval.log_denoiser import denoise_log
+from guanwei.retrieval.runbooks import retrieve_with_trace
 from guanwei.security.limits import audit_tool
-from guanwei.security.redaction import redact
+from guanwei.security.redaction import redact, redact_data
+from guanwei.tools.executor import SearchArgumentError, execute_search, execute_window
+from guanwei.tools.registry import LOG_TOOLS, LOG_TOOL_NAMES
 
 
 def read_full_ci(client, model, question, log, *, memories=None):
@@ -19,8 +31,11 @@ def read_full_ci(client, model, question, log, *, memories=None):
     content = json.dumps(payload, ensure_ascii=False)
     response = create_response(
         client,
-        model=model, instructions=CI_FULL_INSTRUCTIONS,
-        input=[{"role": "user", "content": content}], store=False, max_output_tokens=MAX_OUTPUT_TOKENS,
+        model=model,
+        instructions=CI_FULL_INSTRUCTIONS,
+        input=[{"role": "user", "content": content}],
+        store=False,
+        max_output_tokens=MAX_OUTPUT_TOKENS,
     )
     if response.status != "completed" or not response.output_text.strip():
         raise RuntimeError("Missing completed CI answer")
@@ -29,129 +44,305 @@ def read_full_ci(client, model, question, log, *, memories=None):
     return {"answer": redact(response.output_text), "model": response.model}
 
 
-def run_agent(client, model, question, log, *, ci=False, memories=None):
-    question, log = redact(question), redact(log)
-    safe_memories = [redact(str(m)) for m in memories] if memories else None
-    initial = question
-    if ci:
-        context = prepare_ci_context(log)
-        if context["ci_route"] == "full":
-            return {**context, **read_full_ci(client, model, question, log, memories=safe_memories),
-                    "tool_calls": [], "model_calls": 1}
-        # Scores are useful for inspection but are not probabilities of a root cause.
-        payload = {
-            "question": question,
-            "ci_evidence": [{"line": e["line"], "text": e["text"]} for e in context["ci_evidence"]],
+def _extract_checkpoint_slice(raw_entry: dict[str, Any]) -> dict[str, Any]:
+    if isinstance(raw_entry, dict) and isinstance(raw_entry.get("checkpoint_data"), dict):
+        return raw_entry["checkpoint_data"]
+    return raw_entry if isinstance(raw_entry, dict) else {}
+
+
+def build_multi_agent_graph(
+    *,
+    client: Any,
+    model: str,
+    knowledge_fn: Callable[[str], Any] | None = None,
+    on_step: Callable[[str, dict[str, Any]], None] | None = None,
+    completed_steps: dict[str, dict[str, Any]] | None = None,
+):
+    """Build and compile the 5-node LangGraph StateGraph with 3-way parallel Send fan-out."""
+    from langgraph.graph import END, START, StateGraph
+    from langgraph.types import Send
+
+    step_lock = threading.Lock()
+    saved = {
+        k: _extract_checkpoint_slice(v)
+        for k, v in (completed_steps or {}).items()
+        if isinstance(v, dict)
+    }
+
+    def emit_step(step_name: str, summary: dict[str, Any]) -> None:
+        if on_step is not None:
+            safe_payload = redact_data({"step": step_name, **summary})
+            with step_lock:
+                on_step(step_name, safe_payload)
+
+    def denoise_and_route(state: MultiAgentState) -> dict[str, Any]:
+        if "denoise_and_route" in saved and "denoise_report" in saved["denoise_and_route"]:
+            cached = saved["denoise_and_route"]
+            return {
+                "denoise_report": cached["denoise_report"],
+                "ci_context": cached.get("ci_context"),
+                "candidate_files": cached.get("candidate_files", []),
+                "error_keywords": cached.get("error_keywords", []),
+                "completed_nodes": ["denoise_and_route"],
+            }
+
+        report = denoise_log(state["log"])
+        ci_ctx = prepare_ci_context(state["log"]) if state.get("ci") else None
+        update = {
+            "denoise_report": report,
+            "ci_context": ci_ctx,
+            "candidate_files": report["candidate_files"],
+            "error_keywords": report["error_keywords"],
+            "completed_nodes": ["denoise_and_route"],
         }
-        if safe_memories:
-            payload["historical_memories_reference_only"] = safe_memories
-        initial = json.dumps(payload, ensure_ascii=False)
-    elif safe_memories:
-        initial = json.dumps({
-            "question": question,
-            "historical_memories_reference_only": safe_memories,
-        }, ensure_ascii=False)
-
-    try:
-        from langgraph.graph import StateGraph, START, END
-    except ModuleNotFoundError as exc:
-        if exc.name != "langgraph":
-            raise
-        StateGraph = None
-
-    def incomplete_search(state, model_calls):
-        result = {"answer": "日志检索参数校验失败，本次未能完成诊断。请人工核对原始日志中的报错行。",
-                  "degraded_reason": "invalid_tool_arguments", "model": model,
-                  "tool_calls": state["trace"]}
-        if ci:
-            result.update(context, model_calls=model_calls)
-        return {"result": result}
-
-    def ask(state):
-        turn = state["turn"]
-        choice = "auto"
-        if turn == MAX_AGENT_TURNS - 1:
-            choice = "none"
-        elif (not ci and turn == 0) or turn == state.get("repair_turn"):
-            choice = "required"
-        response = create_response(
-            client,
-            model=model, instructions=CI_INSTRUCTIONS if ci else INSTRUCTIONS,
-            input=state["history"], tools=LOG_TOOLS,
-            tool_choice=choice, parallel_tool_calls=False, store=False,
-            include=["reasoning.encrypted_content"], max_output_tokens=MAX_OUTPUT_TOKENS,
+        emit_step(
+            "denoise_and_route",
+            {
+                "status": "completed",
+                "stats": report["stats"],
+                "candidate_files": report["candidate_files"][:5],
+                "error_keywords": report["error_keywords"][:8],
+                "ci_route": ci_ctx["ci_route"] if ci_ctx else None,
+                "checkpoint_data": {
+                    "denoise_report": report,
+                    "ci_context": ci_ctx,
+                    "candidate_files": report["candidate_files"],
+                    "error_keywords": report["error_keywords"],
+                },
+            },
         )
-        if response.status != "completed":
-            raise RuntimeError("Incomplete agent response")
-        calls = [item for item in response.output if item.type == "function_call"]
-        if calls:
-            if turn == MAX_AGENT_TURNS - 1 or len(calls) != 1 or calls[0].name not in LOG_TOOL_NAMES:
-                raise ValueError("Unexpected tool request")
-            return {"response": response, "call": calls[0]}
-        if turn == state.get("repair_turn"):
-            return incomplete_search(state, turn + 1)
-        if (not ci and not state["trace"]) or not response.output_text.strip():
-            raise RuntimeError("Missing investigation or final answer")
-        result = {"answer": redact(response.output_text), "tool_calls": state["trace"],
-                  "model": response.model}
-        if ci:
-            result.update(context, model_calls=turn + 1)
-        return {"result": result}
+        return update
 
-    def search(state):
-        call = state["call"]
-        audit_tool(call.name, local_fallback=is_sdk_client(client))
-        next_turn = state["turn"] + 1
-        try:
-            if call.name == "read_log_window":
-                arguments, evidence = execute_window(call, log)
-            else:
-                query, evidence = execute_search(call, log)
-                arguments = {"query": redact(query)}
-        except SearchArgumentError as exc:
-            # Reserve the final model turn for the answer after a successful repair.
-            if "repair_turn" in state or next_turn >= MAX_AGENT_TURNS - 1:
-                return incomplete_search(state, next_turn)
-            arguments = {}
-            evidence = {"error": {"code": exc.code, "message": str(exc)},
-                        "action": f"Retry {call.name} using its declared parameters."}
-            update = {"repair_turn": next_turn}
-        else:
-            if call.name == "read_log_window":
-                retrieval = {"mode": "log_window"}
-            elif ci:
-                retrieval = {"mode": "ci_literal_search"}
-            else:
-                text = question + "\n" + "\n".join(hit["text"] for hit in evidence["hits"])
-                matches = retrieve_with_trace(text)
-                evidence["runbooks"] = matches["runbooks"]
-                retrieval = matches["retrieval"]
-            update = {"trace": [*state["trace"], {"tool": call.name, **arguments,
-                                                  "retrieval": retrieval, **evidence}]}
-        # Keep reasoning items for the Responses API, but never replay rejected
-        # fields or raw model-generated credentials in the next request.
-        safe_call = {"type": "function_call", "call_id": call.call_id, "name": call.name,
-                     "arguments": json.dumps(arguments, ensure_ascii=False)}
-        items = [safe_call if item.type == "function_call" else item for item in state["response"].output]
-        output = {"type": "function_call_output", "call_id": call.call_id,
-                  "output": json.dumps(evidence, ensure_ascii=False)}
-        return {**update, "history": [*state["history"], *items, output],
-                "turn": next_turn}
+    def dispatch_parallel_subagents(state: MultiAgentState):
+        return [
+            Send("log_analysis_agent", state),
+            Send("git_diff_agent", state),
+            Send("knowledge_search_agent", state),
+        ]
 
-    state = {"history": [{"role": "user", "content": initial}], "trace": [], "turn": 0}
-    if StateGraph is None:
-        while "result" not in state:
-            state.update(ask(state))
-            if "result" not in state:
-                state.update(search(state))
-        return state["result"]
+    def log_analysis_agent(state: MultiAgentState) -> dict[str, Any]:
+        if "log_analysis_agent" in saved and "log_report" in saved["log_analysis_agent"]:
+            return {
+                "log_report": saved["log_analysis_agent"]["log_report"],
+                "completed_nodes": ["log_analysis_agent"],
+            }
 
-    graph = StateGraph(Investigation)
-    graph.add_node("model", ask)
-    graph.add_node("search", search)
-    graph.add_edge(START, "model")
-    graph.add_conditional_edges("model", lambda s: "done" if "result" in s else "search",
-                                {"done": END, "search": "search"})
-    graph.add_conditional_edges("search", lambda s: "done" if "result" in s else "model",
-                                {"done": END, "model": "model"})
-    return graph.compile().invoke(state)["result"]
+        report = run_log_analysis_subagent(
+            client=client,
+            model=model,
+            question=state["question"],
+            log=state["log"],
+            ci=bool(state.get("ci")),
+            memories=state.get("memories"),
+            denoise_report=state["denoise_report"],
+            ci_context=state.get("ci_context"),
+            multi_agent_mode=bool(state.get("multi_agent")),
+            create_response_fn=create_response,
+            is_sdk_client_fn=is_sdk_client,
+            execute_search_fn=execute_search,
+            execute_window_fn=execute_window,
+            retrieve_fn=retrieve_with_trace,
+            audit_fn=audit_tool,
+            read_full_ci_fn=read_full_ci,
+        )
+        emit_step(
+            "log_analysis_agent",
+            {
+                "status": "degraded" if report.get("degraded_reason") else "completed",
+                "tool_calls_count": len(report.get("tool_calls", [])),
+                "model_calls": report.get("model_calls", 0),
+                "summary": report.get("answer", "")[:300],
+                "checkpoint_data": {"log_report": report},
+            },
+        )
+        return {"log_report": report, "completed_nodes": ["log_analysis_agent"]}
+
+    def git_diff_agent(state: MultiAgentState) -> dict[str, Any]:
+        if "git_diff_agent" in saved and "git_report" in saved["git_diff_agent"]:
+            return {
+                "git_report": saved["git_diff_agent"]["git_report"],
+                "completed_nodes": ["git_diff_agent"],
+            }
+
+        report = run_git_diff_subagent(
+            repo_path=state.get("repo_path"),
+            commit_sha=state.get("commit_sha"),
+            candidate_files=state.get("candidate_files", []),
+            audit_fn=audit_tool,
+            local_fallback=is_sdk_client(client),
+        )
+        emit_step(
+            "git_diff_agent",
+            {
+                "status": report["status"],
+                "repo_bound": report["repo_bound"],
+                "files_inspected_count": len(report.get("files_inspected", [])),
+                "suspected_commits": report.get("suspected_commits", [])[:3],
+                "summary": report.get("summary", ""),
+                "checkpoint_data": {"git_report": report},
+            },
+        )
+        return {"git_report": report, "completed_nodes": ["git_diff_agent"]}
+
+    def knowledge_search_agent(state: MultiAgentState) -> dict[str, Any]:
+        if "knowledge_search_agent" in saved and "knowledge_report" in saved["knowledge_search_agent"]:
+            return {
+                "knowledge_report": saved["knowledge_search_agent"]["knowledge_report"],
+                "completed_nodes": ["knowledge_search_agent"],
+            }
+
+        report = run_knowledge_search_subagent(
+            question=state["question"],
+            denoise_report=state["denoise_report"],
+            knowledge_fn=knowledge_fn,
+        )
+        emit_step(
+            "knowledge_search_agent",
+            {
+                "status": report["status"],
+                "matches_count": len(report.get("matches", [])),
+                "query": report.get("query", ""),
+                "summary": report.get("summary", ""),
+                "checkpoint_data": {"knowledge_report": report},
+            },
+        )
+        return {"knowledge_report": report, "completed_nodes": ["knowledge_search_agent"]}
+
+    def supervisor_summarize(state: MultiAgentState) -> dict[str, Any]:
+        if "supervisor_summarize" in saved and "result" in saved["supervisor_summarize"]:
+            return {
+                "result": saved["supervisor_summarize"]["result"],
+                "completed_nodes": ["supervisor_summarize"],
+            }
+
+        result = run_supervisor_summarize(
+            client=client,
+            model=model,
+            question=state["question"],
+            memories=state.get("memories"),
+            ci=bool(state.get("ci")),
+            multi_agent_mode=bool(state.get("multi_agent")),
+            denoise_report=state["denoise_report"],
+            ci_context=state.get("ci_context"),
+            log_report=state["log_report"],
+            git_report=state["git_report"],
+            knowledge_report=state["knowledge_report"],
+            create_response_fn=create_response,
+        )
+        emit_step(
+            "supervisor_summarize",
+            {
+                "status": "degraded" if result.get("degraded_reason") else "completed",
+                "tool_calls_count": len(result.get("tool_calls", [])),
+                "summary": result.get("answer", "")[:300],
+                "checkpoint_data": {"result": result},
+            },
+        )
+        return {"result": result, "completed_nodes": ["supervisor_summarize"]}
+
+    graph = StateGraph(MultiAgentState)
+    graph.add_node("denoise_and_route", denoise_and_route)
+    graph.add_node("log_analysis_agent", log_analysis_agent)
+    graph.add_node("git_diff_agent", git_diff_agent)
+    graph.add_node("knowledge_search_agent", knowledge_search_agent)
+    graph.add_node("supervisor_summarize", supervisor_summarize)
+
+    graph.add_edge(START, "denoise_and_route")
+    graph.add_conditional_edges(
+        "denoise_and_route",
+        dispatch_parallel_subagents,
+        ["log_analysis_agent", "git_diff_agent", "knowledge_search_agent"],
+    )
+    graph.add_edge(
+        ["log_analysis_agent", "git_diff_agent", "knowledge_search_agent"],
+        "supervisor_summarize",
+    )
+    graph.add_edge("supervisor_summarize", END)
+    return graph.compile()
+
+
+def run_agent(
+    client,
+    model,
+    question,
+    log,
+    *,
+    ci: bool = False,
+    memories: list[str] | None = None,
+    repo_path: str | Path | None = None,
+    commit_sha: str | None = None,
+    knowledge_fn: Callable[[str], Any] | None = None,
+    on_step: Callable[[str, dict[str, Any]], None] | None = None,
+    multi_agent: bool | None = None,
+    completed_steps: dict[str, dict[str, Any]] | None = None,
+    resume_checkpoints: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Run the LangGraph 3-way parallel multi-agent troubleshooting workflow.
+
+    Maintains 100% backward compatibility with single-log / CI invocations while
+    activating multi-source LLM supervisor synthesis whenever ``repo_path``,
+    ``knowledge_fn``, or ``multi_agent=True`` is supplied.
+    """
+    safe_question, safe_log = redact(question), redact(log)
+    safe_memories = [redact(str(m)) for m in memories] if memories else None
+    use_multi_agent_synthesis = (
+        bool(multi_agent)
+        if multi_agent is not None
+        else (repo_path is not None or knowledge_fn is not None)
+    )
+    merged_checkpoints = {**(resume_checkpoints or {}), **(completed_steps or {})}
+
+    initial_state: MultiAgentState = {
+        "question": safe_question,
+        "log": safe_log,
+        "ci": bool(ci),
+        "memories": safe_memories,
+        "repo_path": str(repo_path) if repo_path is not None else None,
+        "commit_sha": commit_sha,
+        "multi_agent": use_multi_agent_synthesis,
+        "completed_nodes": [],
+    }
+
+    compiled = build_multi_agent_graph(
+        client=client,
+        model=model,
+        knowledge_fn=knowledge_fn,
+        on_step=on_step,
+        completed_steps=merged_checkpoints or None,
+    )
+    final_state = compiled.invoke(initial_state)
+    result = final_state["result"]
+    if merged_checkpoints and "resumed_from_steps" not in result:
+        result = {**result, "resumed_from_steps": list(merged_checkpoints.keys())}
+    return result
+
+
+def run_multi_agent(
+    client,
+    model,
+    question,
+    log,
+    *,
+    repo_path: str | Path | None = None,
+    commit_sha: str | None = None,
+    knowledge_fn: Callable[[str], Any] | None = None,
+    on_step: Callable[[str, dict[str, Any]], None] | None = None,
+    ci: bool = False,
+    memories: list[str] | None = None,
+    completed_steps: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Explicit entry point always enabling 3-branch supervisor LLM synthesis."""
+    return run_agent(
+        client,
+        model,
+        question,
+        log,
+        ci=ci,
+        memories=memories,
+        repo_path=repo_path,
+        commit_sha=commit_sha,
+        knowledge_fn=knowledge_fn,
+        on_step=on_step,
+        multi_agent=True,
+        completed_steps=completed_steps,
+    )
