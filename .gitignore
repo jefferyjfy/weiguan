@@ -1,6 +1,7 @@
 .secrets/
 .env
 .env.*
+!.env.example
 /monitor.env
 /monitor.json
 /access.json

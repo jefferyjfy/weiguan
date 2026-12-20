@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "guanwei-agent"
-version = "0.1.0"
-description = "Local log diagnostics and document question answering"
+version = "0.2.0"
+description = "Multi-agent incident diagnosis and operations knowledge base system"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -14,11 +14,17 @@ dependencies = [
     "pydantic>=2.7,<3",
     "openai>=2.8,<3",
     "httpx[socks]>=0.27,<1",
+    "langchain-core>=1,<2",
+    "langgraph>=1,<2",
+    "redis>=5,<6",
+    "psycopg[binary]>=3.2,<4",
+    "pymilvus>=2.4,<3",
 ]
 
 [project.optional-dependencies]
 graph = ["langchain-core>=1,<2", "langgraph>=1,<2"]
 knowledge = [
+    "pymilvus>=2.4,<3",
     "chromadb>=1.5,<2",
     "jieba==0.42.1",
     "pdfplumber>=0.11,<1",
@@ -39,7 +45,7 @@ guanwei-log = "guanwei.interfaces.cli:main"
 include = ["guanwei*"]
 
 [tool.setuptools.package-data]
-guanwei = ["interfaces/*.html", "interfaces/*.js", "interfaces/*.json", "retrieval/*.json", "skills/builtin/log-diagnosis/SKILL.md"]
+guanwei = ["interfaces/*.html", "interfaces/*.js", "interfaces/*.json", "retrieval/*.json", "skills/builtin/*/SKILL.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

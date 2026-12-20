@@ -4,13 +4,20 @@
   "recovery_threshold": 2,
   "notification_channel": "feishu",
   "reminder_after_seconds": 300,
-  "monitor_url": null,
+  "monitor_url": "https://ops.internal.example.com/monitor",
   "live_diagnosis": false,
   "targets": [
     {
-      "name": "订单服务",
-      "url": "http://127.0.0.1:8080/health",
-      "timeout": 3
+      "name": "订单核心服务",
+      "url": "https://order-api.internal.example.com/healthz",
+      "timeout": 3,
+      "log_file": "logs/order-service.log"
+    },
+    {
+      "name": "支付结算网关",
+      "url": "https://payment-gw.internal.example.com/healthz",
+      "timeout": 3,
+      "log_file": "logs/payment-gateway.log"
     }
   ]
 }

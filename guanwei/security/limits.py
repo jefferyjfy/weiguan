@@ -8,6 +8,7 @@ from time import time
 
 from guanwei.config import DB
 from guanwei.security import audit
+from guanwei.security.redis_guard import get_redis_guard
 from guanwei.storage.database import connect
 
 
@@ -48,18 +49,30 @@ def check_submit(path, subject):
     if not subject:
         raise ValueError("Submission requires an actor")
     limit = _limit("GUANWEI_SUBMITS_PER_MINUTE", 30)
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    with closing(connect(path)) as db, db:
-        db.execute("BEGIN IMMEDIATE")
-        db.execute("CREATE TABLE IF NOT EXISTS security_submissions (actor TEXT NOT NULL, submitted_at REAL NOT NULL)")
-        db.execute("CREATE INDEX IF NOT EXISTS security_submissions_time ON security_submissions(submitted_at)")
-        db.execute("CREATE INDEX IF NOT EXISTS security_submissions_actor ON security_submissions(actor)")
-        now = time()
-        db.execute("DELETE FROM security_submissions WHERE submitted_at <= ?", (now - 60,))
-        count, = db.execute("SELECT COUNT(*) FROM security_submissions WHERE actor=?", (subject,)).fetchone()
-        if count >= limit:
-            raise RateLimited("提交过于频繁，请稍后重试。")
-        db.execute("INSERT INTO security_submissions(actor,submitted_at) VALUES (?,?)", (subject, now))
+    now = time()
+    now_ms = int(round(now * 1000))
+    guard = get_redis_guard()
+    scope_prefix = "global" if guard.is_external_redis else str(Path(path).resolve())
+    decision = guard.allow_sliding_window(
+        f"{scope_prefix}:{subject}",
+        limit=limit,
+        window_ms=60_000,
+        now_ms=now_ms,
+    )
+    if not decision.allowed:
+        raise RateLimited("提交过于频繁，请稍后重试。")
+
+    if not guard.is_external_redis and not str(path).startswith(("postgresql://", "postgres://")):
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        with closing(connect(path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS security_submissions (actor TEXT NOT NULL, submitted_at REAL NOT NULL)"
+            )
+            db.execute("CREATE INDEX IF NOT EXISTS security_submissions_time ON security_submissions(submitted_at)")
+            db.execute("CREATE INDEX IF NOT EXISTS security_submissions_actor ON security_submissions(actor)")
+            db.execute("DELETE FROM security_submissions WHERE submitted_at <= ?", (now - 60,))
+            db.execute("INSERT INTO security_submissions(actor,submitted_at) VALUES (?,?)", (subject, now))
 
 
 def _environment_paused():
