@@ -21,6 +21,8 @@ DEFAULT_RRF_K = 60
 DEFAULT_RECALL_DEPTH = 50
 DEFAULT_RERANK_CANDIDATES = 12
 DEFAULT_RERANK_THRESHOLD = 0.5
+DEFAULT_SATURATION_SCORE = 0.65
+DEFAULT_STAGE1_PRIOR_WEIGHT = 0.14
 DEFAULT_TOP_K = 5
 
 
@@ -135,16 +137,25 @@ def retrieve_candidates(
 
 
 def rerank_candidates(query, documents, threshold):
-    """Cross-encode fusion candidates once; ties retain their fusion order."""
+    """Cross-encode fusion candidates once; gate on raw score and calibrate saturation ties with Stage-1 rank prior."""
     if not 0 <= threshold <= 1:
         raise ValueError("Invalid rerank threshold")
     scores = score(query, [d["text"] for d in documents]) if documents else []
-    ranked = [
-        dict(doc, score=float(s))
-        for doc, s in zip(documents, scores, strict=True)
+    surviving = [
+        (stage1_idx, dict(doc, score=float(s)))
+        for stage1_idx, (doc, s) in enumerate(zip(documents, scores, strict=True))
         if threshold <= s <= 1
     ]
-    return sorted(ranked, key=lambda d: -d["score"])[:DEFAULT_TOP_K]
+
+    def _calibrated_key(item):
+        stage1_idx, doc = item
+        raw = doc["score"]
+        if raw >= DEFAULT_SATURATION_SCORE:
+            prior = DEFAULT_STAGE1_PRIOR_WEIGHT / (1.0 + 0.6 * stage1_idx)
+            return -(raw + prior)
+        return -raw
+
+    return [doc for _, doc in sorted(surviving, key=_calibrated_key)[:DEFAULT_TOP_K]]
 
 
 def search(

@@ -27,7 +27,8 @@ QUESTIONS = PROJECT_ROOT / "evals" / "rag_benchmark.json"
 THRESHOLDS = tuple(n / 10 for n in range(1, 9))
 DEFAULT_GATE = 0.5
 METHODS = {
-    "sparse": "BM25 only", "dense": "BGE Dense only", "fused": "Hybrid RRF (0.6/0.4)",
+    "sparse": "BM25 only", "dense": "BGE Dense only",
+    "fused": f"Hybrid RRF ({hybrid_search.DEFAULT_DENSE_WEIGHT}/{hybrid_search.DEFAULT_SPARSE_WEIGHT})",
     "reranked": "Hybrid RRF + BGE Reranker", "gated": "Hybrid RRF + BGE Reranker (≥0.5)",
 }
 RANK_METRICS = ("hit_at_1", "hit_at_5", "recall_at_5", "mrr_at_5", "ndcg_at_5")
@@ -198,7 +199,7 @@ def result_row(question, result):
     row = {"id": question["id"], "category": question["category"], "query": question["query"],
            "answerable": question["answerable"], "gold_ids": sorted(question["gold_ids"]),
            "top5": top5, "scores": [{"id": s["id"], "score": s["score"]} for s in sources],
-           "max_score": sources[0]["score"] if sources else None}
+           "max_score": max((s["score"] for s in sources), default=None)}
     lang = _corpus_language(question)
     if lang is not None:
         row["corpus_language"] = lang
@@ -207,11 +208,12 @@ def result_row(question, result):
 
 def _markdown(report):
     meta, counts = report["provenance"], report["category_counts"]
+    proto = report.get("protocol") or {"dense_and_sparse_depth": 50, "distinct_fused_depth": 12}
     lines = ["# 运维知识库离线消融评测", "",
              f"{meta['documents']} 篇文档，{meta['chunks']} 个切片。术语题 {counts['exact']} 道，"
              f"语义改写题 {counts['semantic']} 道，库外题 {counts['out_of_scope']} 道。",
-             "", "检索按题宏平均，二元相关性由冻结的标注切片决定。稠密和稀疏各取最多 50 条，"
-             "融合去重后最多 30 条进入重排。各方法评估前五条，阈值包含等号。", ""]
+             "", f"检索按题宏平均，二元相关性由冻结的标注切片决定。稠密和稀疏各取最多 {proto['dense_and_sparse_depth']} 条，"
+             f"融合去重后最多 {proto['distinct_fused_depth']} 条进入重排。各方法评估前五条，阈值包含等号。", ""]
     for name, title in (("all", "全部可答题"), ("exact", "精确术语"), ("semantic", "语义改写")):
         lines += [f"## {title}", "", "| 方法 | Hit@1 | Hit@5 | Recall@5 | MRR@5 | NDCG@5 |",
                   "| --- | ---: | ---: | ---: | ---: | ---: |"]
@@ -299,9 +301,12 @@ def evaluate(questions_path, root, workers=1):
     if folder != _generation(root):
         raise ValueError("Evaluation index changed during run")
     retrieval, scan, best = summarize(rows)
+    dw, sw = hybrid_search.configured_rrf_weights()
+    cand_limit = hybrid_search.configured_candidate_limit()
     return dict(provenance=meta, category_counts=dict(Counter(r["category"] for r in rows)),
-                protocol={"top_k": 5, "rrf_weights": [0.6, 0.4], "rrf_k": 60, "dense_and_sparse_depth": 50,
-                          "distinct_fused_depth": 30, "default_threshold": DEFAULT_GATE,
+                protocol={"top_k": 5, "rrf_weights": [dw, sw], "rrf_k": hybrid_search.DEFAULT_RRF_K,
+                          "dense_and_sparse_depth": hybrid_search.DEFAULT_RECALL_DEPTH,
+                          "distinct_fused_depth": cand_limit, "default_threshold": DEFAULT_GATE,
                           "positive_class_for_gate_f1": "unanswerable", "relevance": "binary chunk IDs",
                           "query_rewriting": False, "recovery": False, "aggregation": "question macro"},
                 retrieval=retrieval, by_corpus_language=summarize_by_language(rows),

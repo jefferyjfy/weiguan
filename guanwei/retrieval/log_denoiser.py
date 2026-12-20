@@ -129,13 +129,56 @@ _TS_COMPILER_RE = re.compile(
 _GENERIC_HIGH_SIGNAL_RE = re.compile(
     r"(?i)(?:\b(?:FATAL|PANIC|CRITICAL|OOMKilled|OutOfMemoryError|Segmentation fault|core dumped"
     r"|deadlock detected|connection refused|pool exhausted|too many clients)\b"
-    r"|^\s*(?:E\s+|ERROR[:\s]|\[ERROR\])"
+    r"|^\s*(?:E\s+|ERROR[:\s]|\[ERROR\]|\*\*\s*ERROR\b)"
     r"|\b(?:502 Bad Gateway|503 Service Unavailable|504 Gateway Time-out)\b"
-    r"|\b([A-Z]{1,4}\d{3,4})\b.*(?:unused|undefined|syntax|error|invalid))"
+    r"|\b([A-Z]{1,4}\d{3,4})\b.*(?:unused|undefined|syntax|error|invalid)"
+    r"|\b(?:Connection error|Connect timeout|ReadTimeout|ETIMEDOUT|ECONNREFUSED|EADDRINUSE)\b)"
 )
+
+# Universal compiler, linter, and scripting file:line[:col] diagnostics across languages.
+_UNIVERSAL_FILE_DIAG_RE = re.compile(
+    r"(?:"
+    r"^\s*(?:\./|\.\./|/)?[A-Za-z0-9_./\\-]+\."
+    r"(?:py|rb|pl|pm|t|lua|ex|exs|erl|hs|ml|php|ps1|psm1|sh|bash|zsh|vim|swift|m|cs|scala|kt|groovy|md|markdown|yml|yaml|json|toml|js|jsx|mjs|cjs|ts|tsx|vue|css|scss|less|c|cc|cpp|h|hpp|rs|go|java)"
+    r":\s*\d+(?::\s*\d+)?(?:\s*[:\-]\s*|\s+[A-Z]{1,4}\d{2,4}\b|\s+(?:error|warning|fatal|Insert|Delete|Replace|Expected|Unexpected)\b)"
+    r"|^\s*\[string\s+\"[^\"]+\"\]:\d+:"
+    r"|^\s*At\s+[^\s:]+\.(?:ps1|psm1|psd1):\d+\s+char:\d+"
+    r"|\bat\s+[A-Za-z0-9_./\\-]+\.(?:pl|pm|t|rb|lua|ps1|psm1)\s+line\s+\d+\b"
+    r"|\bat\s+line\s+\d+,\s*column\s+\d+\b"
+    r"|^\s+\d+:\d+\s+(?:error|fatal)\s+\S+"
+    r")",
+    re.IGNORECASE,
+)
+
+# Universal unit-test, TAP, xUnit, RSpec/Minitest, PHPUnit, ExUnit, Lua, and assertion failure markers.
+_TEST_PROTOCOL_FAIL_RE = re.compile(
+    r"(?:"
+    r"^\s*stack traceback:\s*$"
+    r"|^\s*\*\*\s*\([A-Z][\w.]*\)\s+"
+    r"|^\s*(?:Failure|Failures|Error):\s*$"
+    r"|^\s*\d+\)\s+[A-Za-z_][\w:\\#.]+"
+    r"|\b(?:Failed asserting that|Minitest::Assertion|AssertionFailedError|ComparisonFailure)\b"
+    r"|^not ok\s+\d+\b"
+    r"|^#\s*Looks like your test (?:exited|failed)\b"
+    r"|^Dubious,\s*test returned\s+[1-9]"
+    r"|^\d{3}[+-]\s+\S+"
+    r"|\bFAILURE!{2,}"
+    r"|(?:^|\s{2,}|\t)FAIL(?:ED)?\s*$"
+    r"|\bby\s+[\w./\\-]+:\s*line\s+\d+\s+failed\s+with\s+exit\s+code\s+[1-9]"
+    r"|^\s*\d+\.\s+(?:30[1278]|40\d|50\d)\s+https?://"
+    r")"
+)
+
+_NONZERO_EXIT_MARKER_RE = re.compile(
+    r"(?i)(?:exited with (?:code |status )?[1-9]\d*|exit(?:ed)? (?:code|status)[:=\s]+[1-9]\d*"
+    r"|g?make(?:\[\d+\])?:\s*\*\*\*.*Error\s+[1-9]|ERROR:\s*Job failed)"
+)
+
+_ZERO_FAIL_SUMMARY_RE = re.compile(r"(?i)\b0\s+(?:failures?|failed|errors?)\b")
 
 _WRAPPER_EXIT_ONLY_RE = re.compile(
     r"(?i)(?:process completed with exit code|command failed with exit code"
+    r"|The command\s+\".*\"\s+exited with"
     r"|g?make(?:\[\d+\])?:\s*\*\*\*|##\[error\]process completed)"
 )
 
@@ -300,6 +343,8 @@ def _is_high_signal_line(line: str) -> bool:
         or _CMAKE_ERR_RE.search(line)
         or _NODE_FRAME_RE.search(line)
         or _TS_COMPILER_RE.search(line)
+        or _UNIVERSAL_FILE_DIAG_RE.search(line)
+        or (_TEST_PROTOCOL_FAIL_RE.search(line) and not _ZERO_FAIL_SUMMARY_RE.search(line))
         or _GENERIC_HIGH_SIGNAL_RE.search(line)
     )
 
@@ -377,7 +422,14 @@ def _detect_anchor(lines: list[str], idx: int) -> tuple[str, str] | None:
     if _NODE_FRAME_RE.match(line):
         return ("javascript", stripped[:120])
 
-    # 6. Generic high-severity operational error (excluding wrapper exit noise)
+    # 6. Universal compiler / linter file:line diagnostics & unit-test / TAP / assertion protocols
+    if _UNIVERSAL_FILE_DIAG_RE.search(line):
+        # Include preceding filename header line for indented ESLint/style diagnostics (e.g. "  12:2  error ...")
+        return ("diagnostic", stripped[:120])
+    if _TEST_PROTOCOL_FAIL_RE.search(line) and not _ZERO_FAIL_SUMMARY_RE.search(line) and not _WRAPPER_EXIT_ONLY_RE.search(line):
+        return ("test_failure", stripped[:120])
+
+    # 7. Generic high-severity operational error (excluding wrapper exit noise)
     if _GENERIC_HIGH_SIGNAL_RE.search(line) and not _WRAPPER_EXIT_ONLY_RE.search(line):
         return ("generic", stripped[:120])
 
@@ -639,9 +691,11 @@ def extract_candidate_files(clean_lines: list[str], target_line_numbers: list[in
             break
 
         if not matched:
-            # Generic fallback for src/foo.ext:42
+            # Generic fallback for src/foo.ext:42 or "at foo.pl line 42" or "At build.psm1:2038"
             gen_m = re.search(
-                r"(?<![A-Za-z0-9_:/])([A-Za-z0-9_./\\-]+\.(?:py|go|java|kt|scala|rs|c|cc|cpp|h|hpp|ts|tsx|js|jsx)):(\d+)\b",
+                r"(?<![A-Za-z0-9_:/])([A-Za-z0-9_./\\-]+\."
+                r"(?:py|go|java|kt|scala|rs|c|cc|cpp|h|hpp|ts|tsx|js|jsx|mjs|cjs|rb|pl|pm|t|lua|ex|exs|erl|hs|php|ps1|psm1|sh|md|markdown))"
+                r"(?::\s*|\s+line\s+)(\d+)\b",
                 line,
             )
             if gen_m:
@@ -759,50 +813,134 @@ def denoise_log(
 
     cluster_by_id = {c.cluster_id: c for c in miner.clusters}
 
-    # Pass 2: Extract multi-language exception / diagnostic blocks with deduplication of identical error templates
-    exception_blocks: list[dict[str, Any]] = []
-    chosen_lines: set[int] = set()
-    covered_until = -1
-    seen_anchor_templates: dict[int, int] = {}
-
+    # Pass 2: Collect all candidate multi-language exception / diagnostic blocks across the log,
+    # keeping both earliest and latest (tail-fatal) sample per Drain cluster so early warnings
+    # never mask the fatal error near the end of the build, then rank blocks by severity & tail proximity.
+    raw_candidates: list[tuple[int, str, str, int]] = []
+    scan_covered = -1
     for idx in range(total_lines):
-        if idx <= covered_until or noise_flags[idx]:
+        if idx <= scan_covered or noise_flags[idx]:
             continue
         detected = _detect_anchor(clean_lines, idx)
         if detected is None:
             continue
         language, summary = detected
-        cid = line_cluster_ids[idx]
-        seen_count = seen_anchor_templates.get(cid, 0)
-        seen_anchor_templates[cid] = seen_count + 1
-        # Fold identical repeated error bursts beyond max_template_samples
-        if cid and seen_count >= max_template_samples:
-            continue
+        start_ln, end_ln, _ = _expand_block(clean_lines, idx, language)
+        scan_covered = max(scan_covered, min(idx + 3, end_ln - 1))
+        raw_candidates.append((idx, language, summary, line_cluster_ids[idx]))
 
+    # Keep first sample + last (tail-most) sample for each repeated template cluster
+    by_cid: dict[int, list[int]] = {}
+    for pos, (_, _, _, cid) in enumerate(raw_candidates):
+        if cid:
+            by_cid.setdefault(cid, []).append(pos)
+    allowed_positions: set[int] = set()
+    for pos, (_, _, _, cid) in enumerate(raw_candidates):
+        if not cid:
+            allowed_positions.add(pos)
+            continue
+        positions = by_cid[cid]
+        if pos in positions[:max_template_samples] or pos == positions[-1]:
+            allowed_positions.add(pos)
+
+    all_blocks: list[dict[str, Any]] = []
+    covered_until = -1
+    for pos, (idx, language, summary, _) in enumerate(raw_candidates):
+        if pos not in allowed_positions or idx <= covered_until:
+            continue
         start_ln, end_ln, block_line_nos = _expand_block(clean_lines, idx, language)
         covered_until = max(covered_until, end_ln - 1)
+        all_blocks.append({
+            "language": language,
+            "anchor_line": idx + 1,
+            "start_line": start_ln,
+            "end_line": end_ln,
+            "summary": summary,
+            "line_nos": block_line_nos,
+            "lines": [
+                {"line": n, "text": clean_lines[n - 1][:max_excerpt_chars]}
+                for n in block_line_nos
+            ],
+        })
 
-        # Attach preceding STEP header if present
+    def _block_priority(block: dict[str, Any]) -> float:
+        rel_pos = block["end_line"] / max(1, total_lines)
+        recency_score = 3.2 * (rel_pos ** 1.4)
+        lang = block["language"]
+        lang_score = 2.0 if lang in {
+            "python", "java", "go", "rust", "cpp", "cmake", "typescript", "javascript", "test_failure"
+        } else (1.5 if lang == "diagnostic" else 1.0)
+        text_blob = "\n".join(item["text"] for item in block["lines"])
+        has_user_file = any(
+            not c["third_party"]
+            for c in extract_candidate_files(clean_lines, block["line_nos"])
+        )
+        fatal_bonus = 0.8 if re.search(
+            r"(?i)\b(?:Traceback|Exception|Error|FAIL|FAILED|Failure|panic|fatal|Assertion|not ok|exited with [1-9])\b",
+            text_blob,
+        ) else 0.0
+        return recency_score + lang_score + (0.9 if has_user_file else 0.0) + fatal_bonus
+
+    ranked_blocks = sorted(all_blocks, key=_block_priority, reverse=True)
+    selected_blocks = ranked_blocks[:max(max_blocks, 10)]
+
+    chosen_lines: set[int] = set()
+    for block in selected_blocks:
         if step_headers:
-            pos = bisect_right(step_headers, start_ln)
+            pos = bisect_right(step_headers, block["start_line"])
             if pos:
                 chosen_lines.add(step_headers[pos - 1])
+        chosen_lines.update(block["line_nos"])
 
-        chosen_lines.update(block_line_nos)
-        if len(exception_blocks) < max_blocks:
-            exception_blocks.append({
-                "language": language,
-                "anchor_line": idx + 1,
-                "start_line": start_ln,
-                "end_line": end_ln,
-                "summary": summary,
-                "lines": [
-                    {"line": n, "text": clean_lines[n - 1][:max_excerpt_chars]}
-                    for n in block_line_nos
-                ],
-            })
+    exception_blocks: list[dict[str, Any]] = [
+        {k: v for k, v in b.items() if k != "line_nos"}
+        for b in ranked_blocks[:max_blocks]
+    ]
 
-    # Fallback when a log has no explicit stack/error markers: keep rare Drain template representatives
+    # Pre-exit failing-step tail backtracking window: when no block was anchored in the
+    # bottom 18% of the log (e.g. custom shell checks, bundle size assertions, DSL runners),
+    # capture up to 10 non-noise lines immediately preceding the last non-zero exit marker or EOF.
+    has_tail_anchor = any(b["end_line"] >= int(total_lines * 0.82) for b in selected_blocks)
+    if not has_tail_anchor and total_lines <= 8000:
+        exit_anchor = total_lines
+        for rev_idx in range(total_lines - 1, max(-1, total_lines - 160), -1):
+            if _NONZERO_EXIT_MARKER_RE.search(clean_lines[rev_idx]):
+                exit_anchor = rev_idx + 1
+                break
+        tail_picked: list[int] = []
+        scan_idx = min(total_lines - 1, exit_anchor - 1)
+        while scan_idx >= 0 and len(tail_picked) < 10 and (exit_anchor - scan_idx) <= 90:
+            ln_txt = clean_lines[scan_idx]
+            if (
+                ln_txt.strip()
+                and not ln_txt.startswith("STEP ")
+                and not noise_flags[scan_idx]
+                and not _WRAPPER_EXIT_ONLY_RE.search(ln_txt)
+                and not _ROUTINE_INFO_RE.match(ln_txt)
+            ):
+                tail_picked.append(scan_idx + 1)
+            scan_idx -= 1
+        if tail_picked:
+            tail_picked.reverse()
+            chosen_lines.update(tail_picked)
+            if step_headers:
+                pos = bisect_right(step_headers, tail_picked[0])
+                if pos:
+                    chosen_lines.add(step_headers[pos - 1])
+            if len(exception_blocks) < max_blocks:
+                exception_blocks.append({
+                    "language": "tail_context",
+                    "anchor_line": tail_picked[-1],
+                    "start_line": tail_picked[0],
+                    "end_line": tail_picked[-1],
+                    "summary": clean_lines[tail_picked[-1] - 1].strip()[:120],
+                    "lines": [
+                        {"line": n, "text": clean_lines[n - 1][:max_excerpt_chars]}
+                        for n in tail_picked
+                    ],
+                })
+
+    # Fallback when a log still has no retained lines: keep rare Drain template representatives
     if not chosen_lines:
         rare_clusters = sorted(
             (
