@@ -176,7 +176,7 @@ def test_hitl_approval_calls_real_github_issues_api_redacts_secrets_and_updates_
     approved = actions.approve_and_execute(
         db_path,
         draft["id"],
-        "feiyang.ju",
+        "oncall-engineer",
         http_transport=transport,
     )
     assert approved is not None
@@ -209,7 +209,7 @@ def test_hitl_approval_calls_real_github_issues_api_redacts_secrets_and_updates_
     )
     assert len(matched_memories) == 1
     assert "连接池耗尽" in matched_memories[0]["summary"]
-    assert matched_memories[0]["confirmed_by"] == "feiyang.ju"
+    assert matched_memories[0]["confirmed_by"] == "oncall-engineer"
 
 
 def test_hitl_local_ticket_persistence_when_no_github_token_and_probe_recovery(
